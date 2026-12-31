@@ -32,10 +32,12 @@ enum Notice {
     Study,
     Bed,
     Film,
+    Angry,
 }
 impl Notice {
     fn duration(self) -> u64 {
         match self {
+            Self::Angry => 15,
             Self::Film => 30,
             Self::Study => 10,
             _ => 8,
@@ -46,6 +48,7 @@ impl Notice {
             Self::Drink => "Water break",
             Self::Study => "Water + study break",
             Self::Bed => "Time to sleep",
+            Self::Angry => "JAGDISH! ENOUGH!",
             Self::Film => "Movie break",
         }
     }
@@ -54,6 +57,7 @@ impl Notice {
             Self::Drink => 48 + i % 6,
             Self::Study => 56 + i % 6,
             Self::Bed => [0, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2][i % 12],
+            Self::Angry => 57 + i % 2,
             Self::Film => 64 + i % 6,
         }
     }
@@ -127,7 +131,8 @@ fn media_class(wm: &str) -> Option<&'static str> {
             .any(|v| v == *k)
     })
 }
-unsafe fn player() -> Option<&'static str> {
+unsafe fn player(watch: bool) -> (Option<&'static str>, bool) {
+    let mut social = false;
     let g = gdk_display_get_default();
     let d = gdk_x11_display_get_xdisplay(g);
     gdk_x11_display_error_trap_push(g);
@@ -156,15 +161,21 @@ unsafe fn player() -> Option<&'static str> {
         && !buf.is_null()
     {
         if fmt == 8 {
-            result = media_class(&String::from_utf8_lossy(std::slice::from_raw_parts(
-                buf as *mut u8,
-                n as usize,
-            )));
+            let class =
+                String::from_utf8_lossy(std::slice::from_raw_parts(buf as *mut u8, n as usize));
+            result = media_class(&class);
+            if watch
+                && ["brave", "firefox", "chromium", "google-chrome"]
+                    .iter()
+                    .any(|k| class.to_ascii_lowercase().contains(k))
+            {
+                social = social_window(d, w);
+            }
         }
         XFree(buf as P);
     }
     gdk_x11_display_error_trap_pop_ignored(g);
-    result
+    (result, social)
 }
 fn bus(args: &[&str]) -> Option<String> {
     let out = Command::new("/usr/bin/gdbus")
@@ -248,6 +259,9 @@ impl Schedule {
     }
 }
 struct Reminders {
+    voice: bool,
+    watch: bool,
+    social: u64,
     win: P,
     label: P,
     img: P,
@@ -307,6 +321,9 @@ impl Reminders {
             }
         });
         Self {
+            voice: true,
+            watch: true,
+            social: 0,
             win,
             label,
             img,
@@ -337,7 +354,12 @@ impl Reminders {
         let s = self.from.elapsed().as_secs();
         let npt = nepal();
         if s != self.last || self.plan.slot.is_none() {
-            let app = player();
+            let (app, on_feed) = player(self.watch);
+            let (seconds, fire) = streak(self.social, s.saturating_sub(self.last), on_feed);
+            self.social = seconds;
+            if fire {
+                self.plan.queue.push_front(Notice::Angry);
+            }
             if app != self.app {
                 self.app = app;
                 self.playing = false;
@@ -382,6 +404,12 @@ impl Reminders {
         if self.current.is_none() {
             if let Some(k) = self.plan.queue.pop_front() {
                 let msg = match k {
+                    Notice::Angry => {
+                        if self.voice {
+                            scold()
+                        };
+                        "30 minutes on social media. Take a break!".to_string()
+                    }
                     Notice::Drink => "Jagdish, pause for a sip of water.".to_owned(),
                     Notice::Study => {
                         let m = format!(
@@ -410,7 +438,13 @@ impl Reminders {
             let i = (start.elapsed().as_millis() / 250) as usize;
             let id = kind.pose(i);
             let sub = gdk_pixbuf_new_subpixbuf(sheet, id as i32 % 8 * W, id as i32 / 8 * H, W, H);
-            gtk_image_set_from_pixbuf(self.img, sub);
+            if *kind == Notice::Angry {
+                let big = gdk_pixbuf_scale_simple(sub, W * 2, H * 2, 2);
+                gtk_image_set_from_pixbuf(self.img, big);
+                g_object_unref(big);
+            } else {
+                gtk_image_set_from_pixbuf(self.img, sub);
+            }
             g_object_unref(sub);
             let text=format!("<span foreground='#ffbfdb' size='x-large'><b>{}</b></span>\n\n{}\n\n<span foreground='#c4bcff'>LUNA    ·    {} s</span>",kind.title(),msg,kind.duration().saturating_sub(start.elapsed().as_secs()));
             gtk_label_set_markup(self.label, c(&text).as_ptr());

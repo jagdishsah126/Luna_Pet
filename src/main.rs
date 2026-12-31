@@ -44,6 +44,7 @@ extern "C" {
     fn gtk_widget_queue_draw(w: P);
     fn gtk_widget_input_shape_combine_region(w: P, r: P);
     fn gtk_widget_shape_combine_region(w: P, r: P);
+    fn gtk_menu_item_set_submenu(w: P, m: P);
     fn gtk_menu_new() -> P;
     fn gtk_menu_item_new_with_label(s: *const i8) -> P;
     fn gtk_menu_shell_append(m: P, i: P);
@@ -151,7 +152,9 @@ unsafe fn area(x: i32, y: i32) -> Rect {
 }
 include!("behavior.rs");
 include!("reminders.rs");
+include!("play.rs");
 struct Pet {
+    play: Play,
     reminders: Reminders,
     life: Life,
     win: P,
@@ -183,6 +186,7 @@ unsafe fn display(p: &mut Pet, id: usize) {
     let sub = gdk_pixbuf_new_subpixbuf(p.sheet, id as i32 % 8 * W, id as i32 / 8 * H, W, H);
     let s = gdk_cairo_surface_create_from_pixbuf(sub, 1, nil());
     g_object_unref(sub);
+    let s = p.play.transform(s);
     let r = gdk_cairo_region_create_from_surface(s);
     gtk_widget_input_shape_combine_region(p.win, r);
     if gdk_screen_is_composited(gtk_widget_get_screen(p.win)) == 0 {
@@ -239,6 +243,9 @@ extern "C" fn tick(_: P) -> i32 {
                 return next(1000);
             }
         }
+        if !p.menu.is_null() && gtk_widget_get_visible(p.menu) != 0 {
+            return next(160);
+        }
         let (mx, my) = pointer();
         let (mut x, mut y) = (0, 0);
         gtk_window_get_position(p.win, &mut x, &mut y);
@@ -252,7 +259,7 @@ extern "C" fn tick(_: P) -> i32 {
         let id = if p.action != 0 {
             let row = p.action;
             let col = p.step;
-            ms = if row == 4 { 100 } else { 145 };
+            ms = if row == 4 { 83 } else { 110 };
             if col + 1 >= COUNTS[row] {
                 p.action = 0;
                 p.step = usize::MAX
@@ -268,12 +275,16 @@ extern "C" fn tick(_: P) -> i32 {
             } else if x + W >= a.x + a.w {
                 p.dir = -1
             }
-            gtk_window_move(p.win, (x + 5 * p.dir).clamp(a.x, a.x + (a.w - W).max(0)), y);
+            gtk_window_move(
+                p.win,
+                (x + 11 * p.dir).clamp(a.x, a.x + (a.w - W).max(0)),
+                y,
+            );
             (if p.dir > 0 { 8 } else { 16 }) + p.step % 8
         } else if p.follow && age < 3 && (dx.abs() > 6 || dy.abs() > 6) {
             72 + gaze(dx, dy)
         } else {
-            ms = 160;
+            ms = if p.play.trail { 95 } else { 160 };
             [0, 0, 1, 1, 1, 2, 3, 4, 5, 5, 0, 0][p.step % 12]
         };
         display(p, id);
@@ -292,8 +303,16 @@ fn save(p: &Pet) {
         let _ = fs::write(
             &p.config,
             format!(
-                "{} {} {} {} {} {}",
-                x, y, p.roam as i32, p.follow as i32, p.life.level, p.life.chat as i32
+                "{} {} {} {} {} {} {} {} {}",
+                x,
+                y,
+                p.roam as i32,
+                p.follow as i32,
+                p.life.level,
+                p.life.chat as i32,
+                p.play.trail as i32,
+                p.reminders.voice as i32,
+                p.reminders.watch as i32
             ),
         );
     }
@@ -317,6 +336,25 @@ extern "C" fn choose(_: P, data: P) {
             p.life.focus = None;
         }
         match n {
+            25 => {
+                p.play.trail = !p.play.trail;
+                p.roam = false;
+                p.play.hold = Instant::now();
+            }
+            26..=30 => {
+                if p.life.focus.is_none() {
+                    p.life.game = None;
+                    p.sleep = false;
+                    p.play.start(n - 25);
+                }
+            }
+            31 => p.reminders.voice = !p.reminders.voice,
+            32 => p.reminders.plan.queue.push_front(Notice::Angry),
+            33 => {
+                p.reminders.watch = !p.reminders.watch;
+                p.reminders.social = 0;
+            }
+
             22 => {
                 p.reminders.manual = !p.reminders.manual;
                 p.life.say(
@@ -369,7 +407,7 @@ extern "C" fn choose(_: P, data: P) {
             18 => {
                 p.life.level = (p.life.level + 1) % 3;
                 p.life.spontaneous =
-                    Instant::now() + Duration::from_secs(if p.life.level == 2 { 18 } else { 60 });
+                    Instant::now() + Duration::from_secs(if p.life.level == 2 { 12 } else { 25 });
                 p.life.say(
                     p.win,
                     ["Quiet mode", "Balanced mode", "Playful mode"][p.life.level as usize],
@@ -418,7 +456,12 @@ extern "C" fn choose(_: P, data: P) {
                 };
                 p.life.say(p.win, &msg, true)
             }
-            10 => p.roam = !p.roam,
+            10 => {
+                p.roam = !p.roam;
+                if p.roam {
+                    p.play.trail = false;
+                }
+            }
             11 => p.follow = !p.follow,
             12 => p.sleep = !p.sleep,
             13 => {
@@ -446,6 +489,10 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
         let p = &mut *pet();
         let mut b = 0;
         gdk_event_get_button(e, &mut b);
+        p.play.start(0);
+        p.frame = 999;
+        display(p, 0);
+        p.play.hold = Instant::now() + Duration::from_secs(5);
         p.active = Instant::now();
         if b == 2 && p.life.focus.is_none() {
             p.sleep = false;
@@ -488,7 +535,47 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             }
             let m = g_object_ref_sink(gtk_menu_new());
             p.menu = m;
+            let submenu = |name: &str| {
+                let head = gtk_menu_item_new_with_label(c(name).as_ptr());
+                let child = gtk_menu_new();
+                gtk_menu_item_set_submenu(head, child);
+                gtk_menu_shell_append(m, head);
+                child
+            };
+            let tricks = submenu("Tricks");
+            let reminders = submenu("Reminders");
+            let options = submenu("Preferences");
             for (n, label) in [
+                (
+                    25,
+                    if p.play.trail {
+                        "Stay here"
+                    } else {
+                        "Follow my mouse"
+                    },
+                ),
+                (28, "Eat a word"),
+                (27, "Dance"),
+                (26, "Spin"),
+                (29, "Bounce"),
+                (30, "Look around"),
+                (32, "Preview angry Luna"),
+                (
+                    31,
+                    if p.reminders.voice {
+                        "Mute scolding"
+                    } else {
+                        "Enable spoken scolding"
+                    },
+                ),
+                (
+                    33,
+                    if p.reminders.watch {
+                        "Stop social timer"
+                    } else {
+                        "Start social timer"
+                    },
+                ),
                 (
                     22,
                     if p.reminders.manual {
@@ -565,7 +652,13 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             ] {
                 let item = gtk_menu_item_new_with_label(c(label).as_ptr());
                 on(item, "activate", choose as P, n as P);
-                gtk_menu_shell_append(m, item);
+                let dest = match n {
+                    3..=8 | 26..=30 => tricks,
+                    22..=24 | 31..=33 => reminders,
+                    10 | 11 | 13 | 18 | 19 => options,
+                    _ => m,
+                };
+                gtk_menu_shell_append(dest, item);
             }
             gtk_widget_show_all(m);
             gtk_menu_popup_at_pointer(m, e);
@@ -641,6 +734,7 @@ fn main() {
         };
         gtk_window_move(w, x, y);
         let mut p = Box::new(Pet {
+            play: Play::new(&s),
             reminders: Reminders::new(dir.join("reminders")),
             life: Life::new(&s),
             win: w,
@@ -660,6 +754,11 @@ fn main() {
             config,
             menu: nil(),
         });
+        p.reminders.voice = s.get(7) != Some(&0);
+        p.reminders.watch = s.get(8) != Some(&0);
+        if s.len() < 7 {
+            p.roam = false;
+        }
         PET.with(|t| t.set(&mut *p as *mut Pet as P));
         on(w, "delete-event", close_pet as P, nil());
         on(w, "draw", draw as P, nil());

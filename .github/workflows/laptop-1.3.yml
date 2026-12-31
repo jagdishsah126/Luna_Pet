@@ -1,0 +1,22 @@
+name: Publish Luna Fox 1.3.0
+on:
+  push:
+    branches: [laptop]
+    paths: [downloads/luna-fox_1.3.0_amd64.deb]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify package and publish the laptop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd downloads
+          sha256sum -c SHA256SUMS
+          test "$(dpkg-deb -f luna-fox_1.3.0_amd64.deb Version)" = 1.3.0
+          gh release create laptop-v1.3.0 luna-fox_1.3.0_amd64.deb SHA256SUMS --target "$GITHUB_SHA" --title "Luna Fox 1.3.0 for Linux Mint XFCE" --notes-file ../CHANGELOG.md

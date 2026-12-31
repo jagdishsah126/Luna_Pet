@@ -1,6 +1,6 @@
-# Luna Fox 1.2.0
+# Luna Fox 1.3.0
 
-[Download luna-fox_1.2.0_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/laptop/downloads/luna-fox_1.2.0_amd64.deb) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Download luna-fox_1.3.0_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/laptop/downloads/luna-fox_1.3.0_amd64.deb) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
 
 An independent offline desktop pet using Luna's original sprite sheet. No ChatGPT connection, microphone, cloud service or AI model. Reactions use local rules and the existing nine animation sequences and sixteen gaze directions.
 
@@ -8,9 +8,21 @@ An independent offline desktop pet using Luna's original sprite sheet. No ChatGP
 
 Quit any running copy of Luna before upgrading. Existing preferences are read automatically. Open the .deb in Mint's package installer or, from its download folder, run
 
-    sudo apt install ./luna-fox_1.2.0_amd64.deb
+    sudo apt install ./luna-fox_1.3.0_amd64.deb
 
-Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Look near the bottom right of the monitor with the pointer. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Move the pointer to bring Luna over. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+
+## New in 1.3
+
+**Follow my mouse** is enabled on first launch and when migrating from 1.2. Luna moves in two dimensions and stops about 120 pixels from your pointer. Right-click → **Stay here** parks her. Clicking or dragging pauses pursuit for five seconds. Walk around in Preferences switches to horizontal walks. Study mode, sleep, fullscreen and low battery pause pursuit.
+
+**Tricks** includes spinning, dancing, bouncing, a gaze sweep and eating words from her own bubble. Luna never edits other apps or reads your clipboard. New installations start in Playful mode. Existing mode preferences are kept. Use Preferences to switch among Quiet, Balanced and Playful.
+
+**Reminders** includes Preview angry Luna, Mute scolding and Stop social timer. A 15-second reminder follows 30 continuous minutes on recognized Instagram, Facebook, YouTube, Reddit, X or TikTok tabs. Once per second Luna checks the active browser title in memory on Brave, Chromium, Chrome and Firefox. It resets outside matching tabs. A paused lecture can count, and custom titles can be missed. No browsing data is written or sent. Speech uses eSpeak NG at system volume.
+
+### Optional Brave Reel helper
+
+After installation, open `brave://extensions`, turn on developer mode and choose Load unpacked. Select `/usr/share/luna-fox/brave`. Alternatively use this branch’s brave folder. Pin Luna Reel Break. Click its icon on Instagram Reels to start up to three advances at 20-second intervals. Click Stop to cancel. Leaving the tab cancels the session. It uses activeTab and scripting only after your click. It checks for playing video and a scrollable container, so Instagram layout changes may prevent scrolling. No login information or network access is needed by the extension.
 
 ## Reminders in 1.2
 
@@ -19,7 +31,7 @@ Launch Luna, right-click and select Start at login to have her run on future log
 - Every 30 minutes from launch, an 8-second water card appears. On the hour of runtime, a 10-second water and study card replaces it. These intervals pause in suspend and start fresh on relaunch. Preview study reminder shows the actual card and advances the sequence without changing deadlines. The offline rotation has 24 original quotes paired with 10 prompts, making 240 distinct combinations.
 - At 22:30 Nepal time and every ten minutes through 05:50, Luna appears for 8 seconds with a sleepy expression. She also dozes between interactions. The clock uses UTC+05:45 even if your PC uses another timezone.
 - After every two cumulative hours of viewing, a 30-second card appears. The counter rolls over at 06:00 Nepal time so midnight does not split a late movie. Viewing time on the menu shows your current progress. Start manual movie timer counts all running time, even in other apps, until stopped or Luna exits. It never counts twice.
-- Automatic mode checks the foreground X11 application class. It recognizes Brave, VLC, Celluloid, mpv, Xplayer, Totem, Parole, SMPlayer, Haruna, Kodi, Dragon Player, Kaffeine and Bomi. When possible it checks local MPRIS playback status every eight seconds. Without playback status, recognized desktop players count foreground time even if paused. Brave requires media status or manual mode. Browser audio, lectures, other Chromium sessions or background tabs can be mistaken for movies. No page titles, URLs, history or filenames are collected.
+- Automatic mode checks the foreground X11 application class. It recognizes Brave, VLC, Celluloid, mpv, Xplayer, Totem, Parole, SMPlayer, Haruna, Kodi, Dragon Player, Kaffeine and Bomi. When possible it checks local MPRIS playback status every eight seconds. Without playback status, recognized desktop players count foreground time even if paused. Brave requires media status or manual mode. Browser audio, lectures, other Chromium sessions or background tabs can be mistaken for movies. The viewing timer does not store page titles, URLs, history or filenames.
 - The local reminders file in the configuration folder keeps the quote index, viewing day and accumulated seconds. The viewing counter saves roughly every 30 seconds and at normal exit.
 
 ## Activities from 1.1
@@ -30,8 +42,8 @@ Right-click Luna to open the menu.
 - Study together starts a 25-minute quiet session. Click for remaining time. At the end she jumps and shows a short break reminder. End study session cancels it. Starting a chase replaces study and vice versa. Timers end on quit. If fullscreen hides Luna, an expired timer is shown on return.
 - Check in shows the score, study time or reaction mode and battery state. Unknown is normal without a supported laptop battery.
 - Give a snack cycles through three responses. For ear scratches, move gently back and forth over her face. Arriving quickly near her can surprise her. Allow seven seconds between reactions.
-- Cycle Balanced → Playful → Quiet. Balanced offers spontaneous activities about once a minute after the first 30 seconds. Playful tries every 18 seconds. Quiet suppresses unsolicited gestures and greetings. Mute automatic messages keeps gestures. Explicit actions and timer results still show text.
-- Local time selects the launch greeting. After 90 seconds of pointer inactivity she naps. She greets you on waking in Balanced and Playful. Keyboard activity is not monitored.
+- Cycle Balanced → Playful → Quiet. Balanced offers spontaneous activities about every 25 seconds. Playful tries every 10–17 seconds. Quiet suppresses unsolicited gestures and greetings. Mute automatic messages keeps gestures. Explicit actions and timer results still show text.
+- Local time selects the launch greeting. After 120 seconds of pointer inactivity she naps. She greets you on waking in Balanced and Playful. Keyboard activity is not monitored.
 - During ordinary use Luna checks the first supported system battery in /sys/class/power_supply every 30 seconds. At 20% or lower while discharging, automatic walking stops and the animation rate falls. Plugging in or completing a charge triggers a reaction when detected. Explicit games can still run.
 - Mode and automatic messages are saved alongside the original preferences.
 
@@ -41,7 +53,7 @@ Right-click Luna to open the menu.
 - Right-click her fur to jump, think, inspect, ask, droop her ears or wave.
 - Walk around moves horizontally and reverses at the work area edges. She stops near your pointer. Walking is off initially.
 - Watch pointer turns her head in 16 directions. Three seconds after motion stops she returns to idle. No pointer location history is stored.
-- She closes her eyes after 90 seconds without pointer movement and wakes on movement. Manual Sleep lasts until you click her or select Wake up.
+- She closes her eyes after 120 seconds without pointer movement and wakes on movement. Manual Sleep lasts until you click her or select Wake up.
 - Start at login is optional and initially off. Choose Disable start at login to undo. Menu choices save her location, walking and pointer preferences.
 - Fullscreen apps reporting the standard X11 fullscreen state automatically hide Luna and pause animation. Borderless windows may not signal fullscreen.
 - Quit Luna closes her. If she is unreachable, use `pkill -x luna-fox` and rename ~/.config/luna-fox/settings before reopening. For smooth transparency, enable XFCE Settings → Window Manager Tweaks → Compositor. With compositing off, Luna uses a shaped outline.

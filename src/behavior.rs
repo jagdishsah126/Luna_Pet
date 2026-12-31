@@ -113,14 +113,14 @@ impl Life {
             until: t,
             check: t,
             power: Power::Unknown,
-            level: s.get(4).copied().unwrap_or(1).clamp(0, 2),
+            level: s.get(4).copied().unwrap_or(2).clamp(0, 2),
             chat: s.get(5) != Some(&0),
             focus: None,
             game: None,
             score: 0,
             snacks: 0,
             cool: t + Duration::from_secs(5),
-            spontaneous: t + Duration::from_secs(30),
+            spontaneous: t + Duration::from_secs(9),
             strokes: 0,
             visits: 0,
             nap: false,
@@ -235,7 +235,10 @@ impl Pet {
         if self.life.game.is_some() || self.action != 0 {
             return None;
         }
-        if self.active.elapsed().as_secs() >= 90 {
+        if let Some(delay) = self.curiosity(x, y, mx, my) {
+            return Some(delay);
+        }
+        if self.active.elapsed().as_secs() >= 120 {
             self.life.nap = true;
             display(self, 2);
             return Some(800);
@@ -247,7 +250,11 @@ impl Pet {
             }
             return None;
         }
-        if self.life.level == 0 || t < self.life.cool || self.life.power == Power::Low {
+        if self.life.level == 0
+            || t < self.play.hold
+            || t < self.life.cool
+            || self.life.power == Power::Low
+        {
             return None;
         }
         let near = dx.abs() < 58 && dy.abs() < 65;
@@ -263,6 +270,17 @@ impl Pet {
         } else if speed > 0 && age >= 35 {
             self.react(3, "There you are!", false)
         } else if t >= self.life.spontaneous {
+            let visit = self.life.visits;
+            self.life.visits += 1;
+            self.life.spontaneous = t + Duration::from_secs(if self.life.level == 2 {
+                10 + (visit as u64 * 7) % 8
+            } else {
+                25
+            });
+            if visit % 4 != 3 {
+                self.play.start([3, 2, 1, 4, 5, 2, 3, 1][visit % 8]);
+                return Some(35);
+            }
             let choices = [
                 (8, "What are we exploring?"),
                 (6, "A little break?"),
@@ -271,9 +289,9 @@ impl Pet {
                 (3, "Hi, Jagdish!"),
             ];
             let (row, msg) = choices[self.life.visits % choices.len()];
-            self.life.visits += 1;
+
             self.life.spontaneous =
-                t + Duration::from_secs(if self.life.level == 2 { 18 } else { 60 });
+                t + Duration::from_secs(if self.life.level == 2 { 12 } else { 25 });
             self.react(row, msg, false)
         }
         None
