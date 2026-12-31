@@ -18,3 +18,7 @@ Each branch includes the original sprites, build scripts, tests and a downloads 
 **Mobile** — Open Luna Play and tap Start floating Luna. Allow display over other apps and tap Start again. App timing and Instagram gestures are optional. Read the [mobile setup guide](https://github.com/jagdishsah126/Luna_Pet/tree/mobile#readme) before enabling them.
 
 The Linux build was tested in a virtual XFCE session. The Android build passed package and timing checks. Physical phone testing is pending.
+
+## License
+
+The source code and associated documentation are licensed under the [MIT License](LICENSE). Jagdish Sah reserves all rights to [Luna’s artwork](ARTWORK.md), including the sprites and icons bundled with the apps.
