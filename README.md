@@ -81,3 +81,7 @@ On Mint 21/22 x86-64 install rustc (1.63 or newer), build-essential, dpkg-dev an
 ## Test notes
 
 Built on Debian x86-64. Tested in Xvfb with xfwm4, including the right-click menu, chase, and study mode. Battery checks used simulated system files. The timer expiry test used a shortened interval in a separate test build. The reminder tests used a simulated VLC MPRIS session, a foreground X11 test window, scheduling unit tests and the live study preview. Linux Mint, Brave, a real media player and a physical battery were not tested.
+
+## License
+
+The source code and associated documentation are licensed under the [MIT License](LICENSE). Jagdish Sah reserves all rights to [Luna’s artwork](ARTWORK.md), including the sprites and icons bundled with the apps.
