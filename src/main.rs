@@ -253,7 +253,7 @@ extern "C" fn tick(_: P) -> i32 {
         gtk_window_get_position(p.win, &mut x, &mut y);
         let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
         let old_age = p.active.elapsed().as_secs();
-        if let Some(delay) = p.behavior(x, y, mx, my, old_age) {
+        if let Some(delay) = p.behavior(x, y, mx, my, old_age, nepal()) {
             return next(delay);
         }
         let age = p.active.elapsed().as_secs();
@@ -267,9 +267,6 @@ extern "C" fn tick(_: P) -> i32 {
                 p.step = usize::MAX
             }
             row * 8 + col
-        } else if !p.roam && night(nepal() / 60 % 1440) && age >= 4 && p.life.game.is_none() {
-            ms = 370;
-            Notice::Bed.pose(p.step)
         } else if p.roam && p.life.power != Power::Low && p.life.game.is_none() {
             let (pose, delay) = p.explore(x, y, mx, my);
             ms = delay;
@@ -400,7 +397,6 @@ extern "C" fn choose(_: P, data: P) {
                 p.reminders.plan.queue.push_back(Notice::Study);
             }
             15 => {
-                p.roam = false;
                 p.sleep = false;
                 p.life.held = false;
                 p.life.score = 0;
@@ -409,7 +405,6 @@ extern "C" fn choose(_: P, data: P) {
                     .say(p.win, "Catch me! Move your pointer for 30s.", true)
             }
             16 => {
-                p.roam = false;
                 p.sleep = false;
                 p.life.focus = Some(Instant::now() + Duration::from_secs(1500));
                 p.life.say(p.win, "25 minutes of quiet study.", true)
@@ -462,6 +457,10 @@ extern "C" fn choose(_: P, data: P) {
                     )
                 } else if p.life.game.is_some() {
                     format!("Catches: {}", p.life.score)
+                } else if p.sleep {
+                    "Manual sleep is on.".to_owned()
+                } else if automatic_bedtime(nepal(), false) {
+                    "Sleepy time in Nepal. I'll explore again after 06:00.".to_owned()
                 } else {
                     format!(
                         "{} • Battery: {:?}",

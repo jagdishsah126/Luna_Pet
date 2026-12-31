@@ -9,11 +9,13 @@ install -Dm644 luna-fox.desktop "$d/usr/share/applications/luna-fox.desktop"
 install -Dm644 icon.png "$d/usr/share/icons/hicolor/128x128/apps/luna-fox.png"
 for f in brave/*; do install -Dm644 "$f" "$d/usr/share/luna-fox/$f"; done
 install -Dm644 README.md "$d/usr/share/doc/luna-fox/README.md"
+install -Dm644 LICENSE "$d/usr/share/doc/luna-fox/LICENSE"
+install -Dm644 ARTWORK.md "$d/usr/share/doc/luna-fox/ARTWORK.md"
 mkdir -p "$d/DEBIAN" "$d/usr/bin"
 ln -s ../lib/luna-fox/luna-fox "$d/usr/bin/luna-fox"
 cat >"$d/DEBIAN/control" <<END
 Package: luna-fox
-Version: 1.4.0
+Version: 1.4.1
 Architecture: amd64
 Section: games
 Priority: optional

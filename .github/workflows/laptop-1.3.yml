@@ -9,7 +9,7 @@ permissions:
 jobs:
   source-build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,12 +26,29 @@ jobs:
           bash package
           node --check brave/session.js
           version=$(sed -n 's/^Version: //p' package)
-          dpkg-deb -x "../luna-fox_${version}_amd64.deb" "$RUNNER_TEMP/pkg"
+          file="luna-fox_${version}_amd64.deb"
+          mkdir -p "$RUNNER_TEMP/release"
+          cp "../$file" "$RUNNER_TEMP/release/"
+          (cd "$RUNNER_TEMP/release" && sha256sum "$file" > SHA256SUMS)
+          dpkg-deb -x "$RUNNER_TEMP/release/$file" "$RUNNER_TEMP/pkg"
           cmp luna-fox "$RUNNER_TEMP/pkg/usr/lib/luna-fox/luna-fox"
-      - name: Check vertical and horizontal movement in a virtual display
+          cmp LICENSE "$RUNNER_TEMP/pkg/usr/share/doc/luna-fox/LICENSE"
+          cmp ARTWORK.md "$RUNNER_TEMP/pkg/usr/share/doc/luna-fox/ARTWORK.md"
+      - name: Check movement of the exact packaged binary
         run: |
           cd "$RUNNER_TEMP/pkg/usr/lib/luna-fox"
           xvfb-run -a bash "$GITHUB_WORKSPACE/ci/movement.sh"
+      - name: Check bedtime and morning in a separate clock-injected build
+        run: |
+          bash build --cfg luna_test_clock
+          xvfb-run -a bash ci/nighttime.sh
+      - name: Save the tested release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-laptop-package
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 7
   publish:
     needs: source-build
     if: github.event_name == 'push'
@@ -42,6 +59,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Download the exact tested package
+        uses: actions/download-artifact@v4
+        with:
+          name: luna-laptop-package
+          path: release
       - name: Verify installer and publish only a new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +72,7 @@ jobs:
           version=$(sed -n 's/^Version: //p' package)
           tag="laptop-v$version"
           file="luna-fox_${version}_amd64.deb"
-          cd downloads
+          cd release
           sha256sum -c SHA256SUMS
           test "$(dpkg-deb -f "$file" Version)" = "$version"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi

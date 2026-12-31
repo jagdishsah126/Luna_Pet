@@ -20,6 +20,16 @@ fn night(min: u64) -> bool {
     min >= 1350 || min < 360
 }
 fn nepal() -> u64 {
+    // Only the dedicated CI build accepts an injected clock. The installed
+    // binary always reads real time and cannot use this test override.
+    #[cfg(luna_test_clock)]
+    if let Some(path) = std::env::var_os("LUNA_TEST_NPT_FILE") {
+        if let Ok(raw) = std::fs::read_to_string(path) {
+            if let Ok(seconds) = raw.trim().parse::<u64>() {
+                return seconds;
+            }
+        }
+    }
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

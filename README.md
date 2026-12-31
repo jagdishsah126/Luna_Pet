@@ -1,6 +1,6 @@
-# Luna Fox 1.4.0
+# Luna Fox 1.4.1
 
-[Download luna-fox_1.4.0_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/laptop/downloads/luna-fox_1.4.0_amd64.deb) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Download luna-fox_1.4.1_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.1/luna-fox_1.4.1_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.1/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
 
 An independent offline desktop pet using Luna's original sprite sheet. No ChatGPT connection, microphone, cloud service or AI model. Reactions use local rules and the existing nine animation sequences and sixteen gaze directions.
 
@@ -8,9 +8,15 @@ An independent offline desktop pet using Luna's original sprite sheet. No ChatGP
 
 Quit any running copy of Luna before upgrading. Existing preferences are read automatically. Open the .deb in Mint's package installer or, from its download folder, run
 
-    sudo apt install ./luna-fox_1.4.0_amd64.deb
+    sudo apt install ./luna-fox_1.4.1_amd64.deb
 
 Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Right-click Luna to choose how she moves. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+
+## Bedtime and reliability in 1.4.1
+
+From 22:30 through 05:59 Nepal time, Luna rests instead of automatically roaming, following your mouse, starting tricks or sampling the screen. A trick already in progress can finish, and explicitly started games and study sessions retain priority. Bedtime reminders continue on their existing schedule. At 06:00, automatic movement resumes using your saved preferences. Manual Sleep remains separate. Starting a study session or a chase no longer erases your exploration setting.
+
+The installer includes the MIT and reserved-artwork notices. The release is built by GitHub Actions; the exact package tested there becomes the downloadable installer.
 
 ## Explore in 1.4
 
@@ -22,7 +28,7 @@ Luna prefers isolated heart silhouettes and flower-like shapes with several peta
 
 ### Release checks
 
-The laptop workflow runs on pushes and pull requests targeting this branch. It compiles a clean Rust executable, runs the unit tests, builds a Debian package and tests the extracted binary in a virtual X11 display. Publication requires a passing job, a new version and matching checksums for the committed packages. The release ships the locally packaged .deb. The CI rebuild is for testing.
+The laptop workflow runs on pushes and pull requests targeting this branch. It compiles a clean Rust executable, runs the unit tests, builds a Debian package and tests the extracted binary in a virtual X11 display. Publication requires a passing source-build job, a new version and a matching SHA-256 checksum. The published .deb is the same artifact produced and smoke-tested by CI, not a separately committed binary. Archived 1.2–1.4 installers remain unchanged. The test-only clock override is not compiled into the release.
 
 ## New in 1.3
 
@@ -63,7 +69,7 @@ Right-click Luna to open the menu.
 
 - Click Luna to wake her and wave. Drag her to reposition and briefly pause movement.
 - Right-click her fur to jump, think, inspect, ask, droop her ears or wave.
-- Walk around moves horizontally and reverses at the work area edges. She stops near your pointer. Walking is off initially.
+- Explore whole screen moves across both axes and is enabled by default for new installations. Choose Follow my mouse or Stay here to change movement.
 - Watch pointer turns her head in 16 directions. Three seconds after motion stops she returns to idle. No pointer location history is stored.
 - She closes her eyes after 120 seconds without pointer movement and wakes on movement. Manual Sleep lasts until you click her or select Wake up.
 - Start at login is optional and initially off. Choose Disable start at login to undo. Menu choices save her location, walking and pointer preferences.
