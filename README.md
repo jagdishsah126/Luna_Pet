@@ -34,3 +34,7 @@ This is a separate app ID and signature. Stop the old Luna first and disable its
 Use Linux, Java 21, zip and Android SDK platform 35. Set SDK to a directory with android-35/android.jar and android-15/ containing Android Build Tools 35.0.0 (or symlink those directories). In $SDK/kt place Kotlin compiler-embeddable, stdlib and script-runtime 1.9.24, kotlin-reflect 1.6.10, JetBrains annotations 13.0 and trove4j 1.0.20200330 as JARs. Name the stdlib file kotlin-stdlib.jar. Run bash test.sh. Set KEYSTORE to your own keytool-generated keystore and KSPASS to its password in your environment. Run bash build.sh. The APK goes one directory above this folder. No signing key is distributed. A different signing key requires uninstalling the previous build before installation, clearing local settings.
 
 Tested JVM scheduling rules and verified the APK signature, manifest, alignment and sprite checksum. A phone is still needed to check UI, voice, permissions, app usage reporting, swipes, reboot behavior and battery use.
+
+## License
+
+The source code and associated documentation are licensed under the [MIT License](LICENSE). Jagdish Sah reserves all rights to [Luna’s artwork](ARTWORK.md), including the sprites and icons bundled with the apps.
