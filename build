@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+libs=()
+for lib in gtk-3 gdk-3 gdk_pixbuf-2.0 gobject-2.0 glib-2.0 cairo X11; do libs+=(-C "link-arg=-l:lib$lib.so.0"); done
+libs=( "${libs[@]/libX11.so.0/libX11.so.6}" )
+libs=( "${libs[@]/libcairo.so.0/libcairo.so.2}" )
+rustc --edition 2021 -C opt-level=s -C strip=symbols -C panic=abort src/main.rs "${libs[@]}" -o luna-fox
+rustc --edition 2021 --test src/main.rs "${libs[@]}" -o tests && ./tests

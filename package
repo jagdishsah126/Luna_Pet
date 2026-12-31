@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+bash build
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+install -Dm755 luna-fox "$d/usr/lib/luna-fox/luna-fox"
+install -Dm644 luna.png "$d/usr/lib/luna-fox/luna.png"
+install -Dm644 luna-fox.desktop "$d/usr/share/applications/luna-fox.desktop"
+install -Dm644 icon.png "$d/usr/share/icons/hicolor/128x128/apps/luna-fox.png"
+install -Dm644 README.md "$d/usr/share/doc/luna-fox/README.md"
+mkdir -p "$d/DEBIAN" "$d/usr/bin"
+ln -s ../lib/luna-fox/luna-fox "$d/usr/bin/luna-fox"
+cat >"$d/DEBIAN/control" <<END
+Package: luna-fox
+Version: 1.2.0
+Architecture: amd64
+Section: games
+Priority: optional
+Maintainer: Luna Fox <luna@localhost>
+Installed-Size: $(du -sk "$d/usr" |cut -f1)
+Depends: libglib2.0-bin, libc6 (>= 2.34), libgcc-s1, libgtk-3-0 (>= 3.22), libgdk-pixbuf-2.0-0, libcairo2, libglib2.0-0, libx11-6
+Description: Luna the Himalayan snow fox
+ Offline Rust and GTK 3 desktop companion for X11 with pointer tracking,
+ optional walks, a sleep mode and fullscreen detection.
+END
+dpkg-deb -Zxz --root-owner-group --build "$d" ../luna-fox_1.2.0_amd64.deb

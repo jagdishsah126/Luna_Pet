@@ -1,0 +1,682 @@
+// Luna for GTK 3 / X11. All GTK objects and callbacks live on the GTK main thread.
+use std::{
+    env,
+    ffi::{c_void, CString},
+    fs,
+    path::PathBuf,
+    ptr::null_mut as nil,
+    time::Instant,
+};
+type P = *mut c_void;
+type X = u64;
+#[repr(C)]
+#[derive(Default, Copy, Clone)]
+struct Rect {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+extern "C" {
+    fn gtk_init_check(a: P, b: P) -> i32;
+    fn gtk_main();
+    fn gtk_main_quit();
+    fn gtk_window_new(t: i32) -> P;
+    fn gtk_window_set_title(w: P, s: *const i8);
+    fn gtk_window_set_keep_above(w: P, v: i32);
+    fn gtk_window_set_decorated(w: P, v: i32);
+    fn gtk_window_set_accept_focus(w: P, v: i32);
+    fn gtk_window_set_skip_taskbar_hint(w: P, v: i32);
+    fn gtk_window_set_skip_pager_hint(w: P, v: i32);
+    fn gtk_window_set_resizable(w: P, v: i32);
+    fn gtk_window_stick(w: P);
+    fn gtk_window_move(w: P, x: i32, y: i32);
+    fn gtk_window_get_position(w: P, x: *mut i32, y: *mut i32);
+    fn gtk_window_begin_move_drag(w: P, b: i32, x: i32, y: i32, time: u32);
+    fn gtk_widget_set_app_paintable(w: P, v: i32);
+    fn gtk_widget_set_size_request(w: P, x: i32, y: i32);
+    fn gtk_widget_set_visual(w: P, v: P);
+    fn gtk_widget_get_screen(w: P) -> P;
+    fn gtk_widget_add_events(w: P, m: i32);
+    fn gtk_widget_show_all(w: P);
+    fn gtk_widget_hide(w: P);
+    fn gtk_widget_destroy(w: P);
+    fn gtk_widget_queue_draw(w: P);
+    fn gtk_widget_input_shape_combine_region(w: P, r: P);
+    fn gtk_widget_shape_combine_region(w: P, r: P);
+    fn gtk_menu_new() -> P;
+    fn gtk_menu_item_new_with_label(s: *const i8) -> P;
+    fn gtk_menu_shell_append(m: P, i: P);
+    fn gtk_menu_popup_at_pointer(m: P, e: P);
+    fn g_object_unref(o: P);
+    fn g_object_ref_sink(o: P) -> P;
+    fn g_timeout_add(ms: u32, f: extern "C" fn(P) -> i32, data: P) -> u32;
+    fn g_signal_connect_data(o: P, s: *const i8, f: P, data: P, d: P, flags: i32) -> u64;
+    fn gdk_screen_get_rgba_visual(s: P) -> P;
+    fn gdk_screen_is_composited(s: P) -> i32;
+    fn gdk_display_get_default() -> P;
+    fn gdk_display_get_default_seat(d: P) -> P;
+    fn gdk_seat_get_pointer(s: P) -> P;
+    fn gdk_device_get_position(d: P, s: P, x: *mut i32, y: *mut i32);
+    fn gdk_display_get_monitor_at_point(d: P, x: i32, y: i32) -> P;
+    fn gdk_monitor_get_workarea(m: P, r: *mut Rect);
+    fn gdk_event_get_button(e: P, b: *mut u32) -> i32;
+    fn gdk_event_get_root_coords(e: P, x: *mut f64, y: *mut f64) -> i32;
+    fn gdk_event_get_time(e: P) -> u32;
+    fn gdk_pixbuf_new_from_file_at_scale(s: *const i8, w: i32, h: i32, k: i32, e: P) -> P;
+    fn gdk_pixbuf_new_subpixbuf(p: P, x: i32, y: i32, w: i32, h: i32) -> P;
+    fn gdk_cairo_surface_create_from_pixbuf(p: P, scale: i32, w: P) -> P;
+    fn gdk_cairo_region_create_from_surface(s: P) -> P;
+    fn cairo_set_source_surface(c: P, s: P, x: f64, y: f64);
+    fn cairo_set_operator(c: P, o: i32);
+    fn cairo_paint(c: P);
+    fn cairo_surface_destroy(s: P);
+    fn cairo_region_destroy(r: P);
+    fn gdk_x11_display_get_xdisplay(d: P) -> P;
+    fn gdk_x11_display_error_trap_push(d: P);
+    fn gdk_x11_display_error_trap_pop_ignored(d: P);
+    fn XDefaultRootWindow(d: P) -> X;
+    fn XInternAtom(d: P, s: *const i8, only: i32) -> X;
+    fn XGetWindowProperty(
+        d: P,
+        w: X,
+        a: X,
+        start: i64,
+        len: i64,
+        del: i32,
+        t: X,
+        actual: *mut X,
+        fmt: *mut i32,
+        n: *mut X,
+        after: *mut X,
+        p: *mut *mut X,
+    ) -> i32;
+    fn XFree(p: P) -> i32;
+    fn flock(fd: i32, op: i32) -> i32;
+}
+fn c(s: &str) -> CString {
+    CString::new(s).unwrap()
+}
+unsafe fn on(w: P, s: &str, f: P, data: P) {
+    g_signal_connect_data(w, c(s).as_ptr(), f, data, nil(), 0);
+}
+unsafe fn property(d: P, w: X, a: X) -> Vec<X> {
+    let (mut t, mut fmt, mut n, mut left, mut buf) = (0, 0, 0, 0, nil());
+    let mut v = vec![];
+    if XGetWindowProperty(
+        d, w, a, 0, 128, 0, 0, &mut t, &mut fmt, &mut n, &mut left, &mut buf,
+    ) == 0
+        && !buf.is_null()
+    {
+        if fmt == 32 {
+            v.extend_from_slice(std::slice::from_raw_parts(buf, n as usize))
+        }
+        XFree(buf as P);
+    }
+    v
+}
+unsafe fn fullscreen() -> bool {
+    let g = gdk_display_get_default();
+    let d = gdk_x11_display_get_xdisplay(g);
+    let atom = |s| XInternAtom(d, c(s).as_ptr(), 0);
+    gdk_x11_display_error_trap_push(g);
+    let w = property(d, XDefaultRootWindow(d), atom("_NET_ACTIVE_WINDOW"))
+        .first()
+        .copied()
+        .unwrap_or(0);
+    let full =
+        w != 0 && property(d, w, atom("_NET_WM_STATE")).contains(&atom("_NET_WM_STATE_FULLSCREEN"));
+    gdk_x11_display_error_trap_pop_ignored(g);
+    full
+}
+const W: i32 = 144;
+const H: i32 = 156;
+unsafe fn pointer() -> (i32, i32) {
+    let (mut x, mut y) = (0, 0);
+    gdk_device_get_position(
+        gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default())),
+        nil(),
+        &mut x,
+        &mut y,
+    );
+    (x, y)
+}
+unsafe fn area(x: i32, y: i32) -> Rect {
+    let mut r = Rect::default();
+    gdk_monitor_get_workarea(
+        gdk_display_get_monitor_at_point(gdk_display_get_default(), x, y),
+        &mut r,
+    );
+    r
+}
+include!("behavior.rs");
+include!("reminders.rs");
+struct Pet {
+    reminders: Reminders,
+    life: Life,
+    win: P,
+    sheet: P,
+    surface: P,
+    frame: usize,
+    step: usize,
+    action: usize,
+    roam: bool,
+    follow: bool,
+    dir: i32,
+    last: (i32, i32),
+    active: Instant,
+    hidden: bool,
+    sleep: bool,
+    auto: PathBuf,
+    config: PathBuf,
+    menu: P,
+}
+thread_local! {static PET:std::cell::Cell<P>=std::cell::Cell::new(nil());}
+// Stable allocation owned by main. Callbacks do not keep references across nested loops.
+unsafe fn pet() -> *mut Pet {
+    PET.with(|p| p.get()) as *mut Pet
+}
+unsafe fn display(p: &mut Pet, id: usize) {
+    if id == p.frame {
+        return;
+    }
+    let sub = gdk_pixbuf_new_subpixbuf(p.sheet, id as i32 % 8 * W, id as i32 / 8 * H, W, H);
+    let s = gdk_cairo_surface_create_from_pixbuf(sub, 1, nil());
+    g_object_unref(sub);
+    let r = gdk_cairo_region_create_from_surface(s);
+    gtk_widget_input_shape_combine_region(p.win, r);
+    if gdk_screen_is_composited(gtk_widget_get_screen(p.win)) == 0 {
+        gtk_widget_shape_combine_region(p.win, r)
+    }
+    cairo_region_destroy(r);
+    if !p.surface.is_null() {
+        cairo_surface_destroy(p.surface)
+    }
+    p.surface = s;
+    p.frame = id;
+    gtk_widget_queue_draw(p.win);
+}
+extern "C" fn draw(_: P, cr: P, _: P) -> i32 {
+    unsafe {
+        let s = (*pet()).surface;
+        if !s.is_null() {
+            cairo_set_operator(cr, 1);
+            cairo_set_source_surface(cr, s, 0., 0.);
+            cairo_paint(cr);
+        }
+    }
+    1
+}
+fn gaze(dx: i32, dy: i32) -> usize {
+    (((dx as f64).atan2(-(dy as f64)) * 8. / std::f64::consts::PI).round() as i32).rem_euclid(16)
+        as usize
+}
+const COUNTS: [usize; 9] = [6, 8, 8, 4, 5, 8, 6, 6, 6];
+extern "C" fn tick(_: P) -> i32 {
+    unsafe {
+        let p = &mut *pet();
+        let next = |ms| {
+            g_timeout_add(ms, tick, nil());
+            0
+        };
+        let now = Instant::now();
+        if now >= p.life.until {
+            gtk_widget_hide(p.life.bubble);
+        }
+        if now >= p.life.scan || p.hidden {
+            p.life.scan = now + Duration::from_secs(1);
+            let f = fullscreen();
+            if f != p.hidden {
+                p.hidden = f;
+                if f {
+                    gtk_widget_hide(p.life.bubble);
+                    gtk_widget_hide(p.win)
+                } else {
+                    gtk_widget_show_all(p.win)
+                }
+            }
+            if f {
+                return next(1000);
+            }
+        }
+        let (mx, my) = pointer();
+        let (mut x, mut y) = (0, 0);
+        gtk_window_get_position(p.win, &mut x, &mut y);
+        let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
+        let old_age = p.active.elapsed().as_secs();
+        if let Some(delay) = p.behavior(x, y, mx, my, old_age) {
+            return next(delay);
+        }
+        let age = p.active.elapsed().as_secs();
+        let mut ms = 80;
+        let id = if p.action != 0 {
+            let row = p.action;
+            let col = p.step;
+            ms = if row == 4 { 100 } else { 145 };
+            if col + 1 >= COUNTS[row] {
+                p.action = 0;
+                p.step = usize::MAX
+            }
+            row * 8 + col
+        } else if night(nepal() / 60 % 1440) && age >= 4 && p.life.game.is_none() {
+            ms = 370;
+            Notice::Bed.pose(p.step)
+        } else if p.roam && p.life.power != Power::Low && (dx.abs() > 95 || dy.abs() > 105) {
+            let a = area(x + W / 2, y + H / 2);
+            if x <= a.x {
+                p.dir = 1
+            } else if x + W >= a.x + a.w {
+                p.dir = -1
+            }
+            gtk_window_move(p.win, (x + 5 * p.dir).clamp(a.x, a.x + (a.w - W).max(0)), y);
+            (if p.dir > 0 { 8 } else { 16 }) + p.step % 8
+        } else if p.follow && age < 3 && (dx.abs() > 6 || dy.abs() > 6) {
+            72 + gaze(dx, dy)
+        } else {
+            ms = 160;
+            [0, 0, 1, 1, 1, 2, 3, 4, 5, 5, 0, 0][p.step % 12]
+        };
+        display(p, id);
+        p.step = p.step.wrapping_add(1);
+        next(if p.life.power == Power::Low && p.life.game.is_none() {
+            ms.max(250)
+        } else {
+            ms
+        })
+    }
+}
+fn save(p: &Pet) {
+    unsafe {
+        let (mut x, mut y) = (0, 0);
+        gtk_window_get_position(p.win, &mut x, &mut y);
+        let _ = fs::write(
+            &p.config,
+            format!(
+                "{} {} {} {} {} {}",
+                x, y, p.roam as i32, p.follow as i32, p.life.level, p.life.chat as i32
+            ),
+        );
+    }
+}
+extern "C" fn choose(_: P, data: P) {
+    unsafe {
+        let p = &mut *pet();
+        let n = data as usize;
+        p.active = Instant::now();
+        p.step = 0;
+        p.action = 0;
+        p.life.nap = false;
+        if n < 10 || matches!(n, 10 | 12 | 20) {
+            if p.life.focus.is_some() {
+                p.life.say(p.win, "End study first to play.", true);
+                return;
+            }
+        }
+        if n < 10 || matches!(n, 10 | 12 | 15 | 16 | 20) {
+            p.life.game = None;
+            p.life.focus = None;
+        }
+        match n {
+            22 => {
+                p.reminders.manual = !p.reminders.manual;
+                p.life.say(
+                    p.win,
+                    if p.reminders.manual {
+                        "Manual viewing timer on"
+                    } else {
+                        "Automatic detection restored"
+                    },
+                    true,
+                )
+            }
+            23 => {
+                let m = format!(
+                    "Viewing: {} min / 120 · {}",
+                    p.reminders.plan.movie / 60,
+                    if p.reminders.manual {
+                        "manual"
+                    } else if p.reminders.playing {
+                        "counting"
+                    } else {
+                        "paused"
+                    }
+                );
+                p.life.say(p.win, &m, true)
+            }
+            24 => {
+                p.reminders.plan.queue.push_back(Notice::Study);
+            }
+            15 => {
+                p.roam = false;
+                p.sleep = false;
+                p.life.held = false;
+                p.life.score = 0;
+                p.life.game = Some(Instant::now() + Duration::from_secs(30));
+                p.life
+                    .say(p.win, "Catch me! Move your pointer for 30s.", true)
+            }
+            16 => {
+                p.roam = false;
+                p.sleep = false;
+                p.life.focus = Some(Instant::now() + Duration::from_secs(1500));
+                p.life.say(p.win, "25 minutes of quiet study.", true)
+            }
+            17 => {
+                p.life.focus = None;
+                p.life.game = None;
+                p.react(3, "Stopped.", true)
+            }
+            18 => {
+                p.life.level = (p.life.level + 1) % 3;
+                p.life.spontaneous =
+                    Instant::now() + Duration::from_secs(if p.life.level == 2 { 18 } else { 60 });
+                p.life.say(
+                    p.win,
+                    ["Quiet mode", "Balanced mode", "Playful mode"][p.life.level as usize],
+                    true,
+                )
+            }
+            19 => {
+                p.life.chat = !p.life.chat;
+                p.life.say(
+                    p.win,
+                    if p.life.chat {
+                        "Reactions on"
+                    } else {
+                        "Reactions muted"
+                    },
+                    true,
+                )
+            }
+            20 => {
+                p.sleep = false;
+                p.life.snacks += 1;
+                let (row, msg) = match p.life.snacks {
+                    1 => (4, "Snack time! Thank you."),
+                    2 => (6, "One more little bite?"),
+                    _ => (7, "Full tummy. Time for a nap!"),
+                };
+                p.react(row, msg, true);
+                if p.life.snacks == 3 {
+                    p.life.snacks = 0;
+                }
+            }
+            21 => {
+                let msg = if let Some(end) = p.life.focus {
+                    format!(
+                        "Study time left: {} min",
+                        (end.saturating_duration_since(Instant::now()).as_secs() + 59) / 60
+                    )
+                } else if p.life.game.is_some() {
+                    format!("Catches: {}", p.life.score)
+                } else {
+                    format!(
+                        "{} • Battery: {:?}",
+                        ["Quiet", "Balanced", "Playful"][p.life.level as usize],
+                        p.life.power
+                    )
+                };
+                p.life.say(p.win, &msg, true)
+            }
+            10 => p.roam = !p.roam,
+            11 => p.follow = !p.follow,
+            12 => p.sleep = !p.sleep,
+            13 => {
+                let result = if p.auto.exists() {
+                    fs::remove_file(&p.auto)
+                } else {
+                    fs::create_dir_all(p.auto.parent().unwrap())
+                        .and_then(|_| fs::write(&p.auto, include_str!("../luna-fox.desktop")))
+                };
+                if let Err(e) = result {
+                    eprintln!("Login setting: {}", e)
+                }
+            }
+            14 => gtk_main_quit(),
+            _ => {
+                p.sleep = false;
+                p.action = n;
+            }
+        }
+        save(p);
+    }
+}
+extern "C" fn press(w: P, e: P, _: P) -> i32 {
+    unsafe {
+        let p = &mut *pet();
+        let mut b = 0;
+        gdk_event_get_button(e, &mut b);
+        p.active = Instant::now();
+        if b == 2 && p.life.focus.is_none() {
+            p.sleep = false;
+            p.life.game = None;
+            p.life.focus = None;
+            p.react(4, "", true);
+        }
+        if b == 1 {
+            p.life.save_at = Some(Instant::now() + Duration::from_secs(2));
+            if p.life.focus.is_some() {
+                let remaining = p
+                    .life
+                    .focus
+                    .unwrap()
+                    .saturating_duration_since(Instant::now())
+                    .as_secs();
+                p.life.say(
+                    w,
+                    &format!("Study: {}:{:02} left", remaining / 60, remaining % 60),
+                    true,
+                );
+                return 1;
+            }
+            if p.life.game.is_some() {
+                return 1;
+            }
+            let (mut x, mut y) = (0., 0.);
+            gdk_event_get_root_coords(e, &mut x, &mut y);
+            p.sleep = false;
+            p.roam = false;
+            p.action = 3;
+            p.step = 0;
+            gtk_window_begin_move_drag(w, 1, x as i32, y as i32, gdk_event_get_time(e));
+        }
+        if b == 3 {
+            gtk_widget_hide(p.life.bubble);
+            if !p.menu.is_null() {
+                gtk_widget_destroy(p.menu);
+                g_object_unref(p.menu);
+            }
+            let m = g_object_ref_sink(gtk_menu_new());
+            p.menu = m;
+            for (n, label) in [
+                (
+                    22,
+                    if p.reminders.manual {
+                        "Stop manual movie timer"
+                    } else {
+                        "Start manual movie timer"
+                    },
+                ),
+                (23, "Viewing time"),
+                (24, "Preview study reminder"),
+                (
+                    if p.life.game.is_some() { 17 } else { 15 },
+                    if p.life.game.is_some() {
+                        "End chase"
+                    } else {
+                        "Chase pointer · 30 sec"
+                    },
+                ),
+                (
+                    if p.life.focus.is_some() { 17 } else { 16 },
+                    if p.life.focus.is_some() {
+                        "End study session"
+                    } else {
+                        "Study together · 25 min"
+                    },
+                ),
+                (21, "Check in"),
+                (20, "Give a snack"),
+                (
+                    18,
+                    ["Quiet → Balanced", "Balanced → Playful", "Playful → Quiet"]
+                        [p.life.level as usize],
+                ),
+                (
+                    19,
+                    if p.life.chat {
+                        "Mute automatic messages"
+                    } else {
+                        "Show automatic messages"
+                    },
+                ),
+                (3, "Wave"),
+                (4, "Jump"),
+                (6, "Ask"),
+                (7, "Think"),
+                (8, "Inspect"),
+                (5, "Droop ears"),
+                (
+                    10,
+                    if p.roam {
+                        "Stop walking"
+                    } else {
+                        "Walk around"
+                    },
+                ),
+                (
+                    11,
+                    if p.follow {
+                        "Stop watching pointer"
+                    } else {
+                        "Watch pointer"
+                    },
+                ),
+                (12, if p.sleep { "Wake up" } else { "Sleep" }),
+                (
+                    13,
+                    if p.auto.exists() {
+                        "Disable start at login"
+                    } else {
+                        "Start at login"
+                    },
+                ),
+                (14, "Quit Luna"),
+            ] {
+                let item = gtk_menu_item_new_with_label(c(label).as_ptr());
+                on(item, "activate", choose as P, n as P);
+                gtk_menu_shell_append(m, item);
+            }
+            gtk_widget_show_all(m);
+            gtk_menu_popup_at_pointer(m, e);
+        }
+    }
+    1
+}
+extern "C" fn close_pet(_: P, _: P, _: P) -> i32 {
+    unsafe {
+        save(&*pet());
+        gtk_main_quit();
+    }
+    1
+}
+fn main() {
+    unsafe {
+        use std::os::unix::{ffi::OsStrExt, io::AsRawFd};
+        let home = PathBuf::from(env::var_os("HOME").unwrap());
+        let root = env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .unwrap_or(home.join(".config"));
+        let dir = root.join("luna-fox");
+        fs::create_dir_all(&dir).expect("configuration folder");
+        let lock = fs::File::create(dir.join("lock")).unwrap();
+        if flock(lock.as_raw_fd(), 6) != 0 {
+            return;
+        }
+        env::set_var("GDK_BACKEND", "x11");
+        if gtk_init_check(nil(), nil()) == 0 {
+            eprintln!("Luna needs an X11 desktop.");
+            std::process::exit(1)
+        }
+        let path = env::current_exe().unwrap().with_file_name("luna.png");
+        let filename = CString::new(path.as_os_str().as_bytes()).unwrap();
+        let sheet = gdk_pixbuf_new_from_file_at_scale(filename.as_ptr(), 8 * W, 11 * H, 0, nil());
+        if sheet.is_null() {
+            panic!("Cannot load {:?}", path)
+        }
+        let w = gtk_window_new(0);
+        gtk_window_set_title(w, c("Luna Fox").as_ptr());
+        gtk_window_set_decorated(w, 0);
+        gtk_window_set_resizable(w, 0);
+        gtk_window_set_skip_taskbar_hint(w, 1);
+        gtk_window_set_skip_pager_hint(w, 1);
+        gtk_window_set_keep_above(w, 1);
+        gtk_window_set_accept_focus(w, 0);
+        gtk_window_stick(w);
+        gtk_widget_set_size_request(w, W, H);
+        gtk_widget_set_app_paintable(w, 1);
+        let v = gdk_screen_get_rgba_visual(gtk_widget_get_screen(w));
+        if !v.is_null() {
+            gtk_widget_set_visual(w, v)
+        }
+        gtk_widget_add_events(w, 1 << 8);
+        let config = dir.join("settings");
+        let s: Vec<i32> = fs::read_to_string(&config)
+            .unwrap_or_default()
+            .split_whitespace()
+            .filter_map(|x| x.parse().ok())
+            .collect();
+        let mut pos = pointer();
+        if s.len() >= 4 {
+            pos = (s[0], s[1])
+        }
+        let a = area(pos.0, pos.1);
+        let (x, y) = if s.len() >= 4 {
+            (
+                pos.0.clamp(a.x, a.x + (a.w - W).max(0)),
+                pos.1.clamp(a.y, a.y + (a.h - H).max(0)),
+            )
+        } else {
+            (a.x + a.w - W - 25, a.y + a.h - H - 15)
+        };
+        gtk_window_move(w, x, y);
+        let mut p = Box::new(Pet {
+            reminders: Reminders::new(dir.join("reminders")),
+            life: Life::new(&s),
+            win: w,
+            sheet,
+            surface: nil(),
+            frame: 999,
+            step: 0,
+            action: 3,
+            roam: s.get(2) == Some(&1),
+            follow: s.get(3) != Some(&0),
+            dir: -1,
+            last: pointer(),
+            active: Instant::now(),
+            hidden: false,
+            sleep: false,
+            auto: root.join("autostart/luna-fox.desktop"),
+            config,
+            menu: nil(),
+        });
+        PET.with(|t| t.set(&mut *p as *mut Pet as P));
+        on(w, "delete-event", close_pet as P, nil());
+        on(w, "draw", draw as P, nil());
+        on(w, "button-press-event", press as P, nil());
+        display(&mut p, 0);
+        gtk_widget_show_all(w);
+        p.life.say(w, greeting(hour()), false);
+        tick(nil());
+        g_timeout_add(250, remind, nil());
+        gtk_main();
+        p.reminders.persist();
+    }
+}
+#[test]
+fn axes() {
+    assert_eq!(
+        [gaze(0, -1), gaze(1, 0), gaze(0, 1), gaze(-1, 0)],
+        [0, 4, 8, 12]
+    );
+}

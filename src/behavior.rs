@@ -1,0 +1,319 @@
+use std::time::Duration;
+extern "C" {
+    fn gtk_widget_get_style_context(w: P) -> P;
+    fn gtk_css_provider_new() -> P;
+    fn gtk_css_provider_load_from_data(p: P, data: *const i8, length: isize, e: P) -> i32;
+    fn gtk_style_context_add_provider(context: P, provider: P, priority: u32);
+    fn gtk_widget_get_window(w: P) -> P;
+    fn gdk_window_set_pass_through(w: P, v: i32);
+    fn gtk_label_new(s: *const i8) -> P;
+    fn gtk_label_set_text(w: P, s: *const i8);
+    fn gtk_container_add(w: P, k: P);
+    fn gtk_container_set_border_width(w: P, n: u32);
+    fn gtk_window_get_size(w: P, x: *mut i32, y: *mut i32);
+    fn g_date_time_new_now_local() -> P;
+    fn g_date_time_get_hour(dt: P) -> i32;
+    fn g_date_time_unref(dt: P);
+}
+unsafe fn hour() -> i32 {
+    let t = g_date_time_new_now_local();
+    if t.is_null() {
+        return 12;
+    }
+    let h = g_date_time_get_hour(t);
+    g_date_time_unref(t);
+    h
+}
+fn greeting(h: i32) -> &'static str {
+    match h {
+        5..=11 => "Good morning, Jagdish!",
+        12..=16 => "Ready for a little adventure?",
+        17..=21 => "Good evening, Jagdish!",
+        _ => "A quiet night together.",
+    }
+}
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Power {
+    Unknown,
+    Normal,
+    Low,
+    Charging,
+    Full,
+}
+fn power(dir: &std::path::Path) -> Power {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for e in entries.flatten() {
+            let read = |s: &str| {
+                fs::read_to_string(e.path().join(s))
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned()
+            };
+            if read("type") != "Battery" || read("scope") == "Device" {
+                continue;
+            }
+            return match read("status").as_str() {
+                "Charging" => Power::Charging,
+                "Full" => Power::Full,
+                "Discharging" if read("capacity").parse::<u8>().unwrap_or(100) <= 20 => Power::Low,
+                "Discharging" => Power::Normal,
+                _ => Power::Unknown,
+            };
+        }
+    }
+    Power::Unknown
+}
+fn steer(x: i32, y: i32, dx: i32, dy: i32, r: Rect) -> (i32, i32) {
+    let scale = 12. / (dx as f64).hypot(dy as f64).max(12.);
+    (
+        (x + (dx as f64 * scale).round() as i32).clamp(r.x, r.x + (r.w - W).max(0)),
+        (y + (dy as f64 * scale).round() as i32).clamp(r.y, r.y + (r.h - H).max(0)),
+    )
+}
+struct Life {
+    bubble: P,
+    label: P,
+    until: Instant,
+    check: Instant,
+    power: Power,
+    level: i32,
+    chat: bool,
+    focus: Option<Instant>,
+    game: Option<Instant>,
+    score: u32,
+    snacks: u32,
+    cool: Instant,
+    spontaneous: Instant,
+    strokes: i32,
+    visits: usize,
+    nap: bool,
+    scan: Instant,
+    save_at: Option<Instant>,
+    held: bool,
+}
+impl Life {
+    unsafe fn new(s: &[i32]) -> Self {
+        let t = Instant::now();
+        let bubble = gtk_window_new(1);
+        let label = gtk_label_new(c("").as_ptr());
+        gtk_window_set_accept_focus(bubble, 0);
+        gtk_window_set_resizable(bubble, 0);
+        gtk_container_set_border_width(bubble, 9);
+        gtk_container_add(bubble, label);
+        let css = gtk_css_provider_new();
+        let style=c("window {background:#302744; border:1px solid #e99abc;} label {color:#fff5fd; font-weight:bold;}");
+        gtk_css_provider_load_from_data(css, style.as_ptr(), -1, nil());
+        for w in [bubble, label] {
+            gtk_style_context_add_provider(gtk_widget_get_style_context(w), css, 800);
+        }
+        g_object_unref(css);
+        Self {
+            bubble,
+            label,
+            until: t,
+            check: t,
+            power: Power::Unknown,
+            level: s.get(4).copied().unwrap_or(1).clamp(0, 2),
+            chat: s.get(5) != Some(&0),
+            focus: None,
+            game: None,
+            score: 0,
+            snacks: 0,
+            cool: t + Duration::from_secs(5),
+            spontaneous: t + Duration::from_secs(30),
+            strokes: 0,
+            visits: 0,
+            nap: false,
+            scan: t,
+            save_at: None,
+            held: false,
+        }
+    }
+    unsafe fn say(&mut self, w: P, msg: &str, force: bool) {
+        if !force && (!self.chat || self.level == 0) {
+            return;
+        }
+        gtk_label_set_text(self.label, c(msg).as_ptr());
+        gtk_widget_show_all(self.bubble);
+        gdk_window_set_pass_through(gtk_widget_get_window(self.bubble), 1);
+        let (mut x, mut y, mut a, mut b) = (0, 0, 0, 0);
+        gtk_window_get_position(w, &mut x, &mut y);
+        gtk_window_get_size(self.bubble, &mut a, &mut b);
+        let r = area(x + W / 2, y + H / 2);
+        gtk_window_move(
+            self.bubble,
+            (x + (W - a) / 2).clamp(r.x, r.x + (r.w - a).max(0)),
+            if y - b >= r.y { y - b } else { y + H },
+        );
+        self.until = Instant::now() + Duration::from_secs(3);
+    }
+}
+impl Pet {
+    unsafe fn react(&mut self, row: usize, msg: &str, force: bool) {
+        self.action = row;
+        self.step = 0;
+        self.life.cool = Instant::now() + Duration::from_secs(7);
+        self.life.strokes = 0;
+        if !msg.is_empty() {
+            self.life.say(self.win, msg, force)
+        }
+    }
+    unsafe fn behavior(&mut self, x: i32, y: i32, mx: i32, my: i32, age: u64) -> Option<u32> {
+        let t = Instant::now();
+        let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
+        let speed = (mx - self.last.0).abs() + (my - self.last.1).abs();
+        self.last = (mx, my);
+        if speed > 0 {
+            self.active = t;
+        }
+        if self.life.save_at.map_or(false, |end| t >= end) {
+            save(self);
+            self.life.save_at = None;
+        }
+        if let Some(end) = self.life.focus {
+            if t >= end {
+                self.life.focus = None;
+                self.active = t;
+                self.react(4, "Study session done! Stretch a little.", true);
+            } else {
+                display(self, if (end - t).as_secs() % 10 == 0 { 2 } else { 0 });
+                return Some(500);
+            }
+        }
+        if self.sleep {
+            display(self, 2);
+            return Some(800);
+        }
+        if t >= self.life.check && self.action == 0 {
+            self.life.check = t + Duration::from_secs(30);
+            let b = power(std::path::Path::new("/sys/class/power_supply"));
+            let old = self.life.power;
+            self.life.power = b;
+            if b != old && self.life.level > 0 && self.life.game.is_none() {
+                match b {
+                    Power::Low => self.react(5, "Battery low. I'll save energy.", false),
+                    Power::Charging if old != Power::Unknown => self.react(4, "Plugged in!", false),
+                    Power::Full if old == Power::Charging => self.react(3, "Battery full!", false),
+                    _ => (),
+                }
+            }
+        }
+        if let Some(end) = self.life.game {
+            if t >= end {
+                self.life.game = None;
+                self.active = t;
+                self.react(
+                    3,
+                    &format!("Time! {} catches in 30 seconds.", self.life.score),
+                    true,
+                );
+            } else if self.action == 0 {
+                if dx.abs() < 48 && dy.abs() < 50 {
+                    if !self.life.held {
+                        self.life.held = true;
+                        self.life.score += 1;
+                        self.react(4, &format!("Caught you!  × {}", self.life.score), true)
+                    }
+                } else {
+                    self.life.held = false;
+                    let a = area(x + W / 2, y + H / 2);
+                    let (nx, ny) = steer(x, y, dx, dy, a);
+                    gtk_window_move(self.win, nx, ny);
+                    display(
+                        self,
+                        if nx == x && ny == y {
+                            72 + gaze(dx, dy)
+                        } else {
+                            (if dx >= 0 { 8 } else { 16 }) + self.step % 8
+                        },
+                    );
+                    self.step = self.step.wrapping_add(1);
+                    return Some(80);
+                }
+            }
+        }
+        if self.life.game.is_some() || self.action != 0 {
+            return None;
+        }
+        if self.active.elapsed().as_secs() >= 90 {
+            self.life.nap = true;
+            display(self, 2);
+            return Some(800);
+        }
+        if self.life.nap {
+            self.life.nap = false;
+            if self.life.level > 0 {
+                self.react(3, "Welcome back!", false)
+            }
+            return None;
+        }
+        if self.life.level == 0 || t < self.life.cool || self.life.power == Power::Low {
+            return None;
+        }
+        let near = dx.abs() < 58 && dy.abs() < 65;
+        if near && (2..=65).contains(&speed) {
+            self.life.strokes += speed
+        } else if !near {
+            self.life.strokes = 0
+        }
+        if self.life.strokes >= 105 {
+            self.react(6, "More ear scratches, please!", false)
+        } else if speed > 220 && dx.abs() < 130 && dy.abs() < 140 {
+            self.react(4, "Whoa!", false)
+        } else if speed > 0 && age >= 35 {
+            self.react(3, "There you are!", false)
+        } else if t >= self.life.spontaneous {
+            let choices = [
+                (8, "What are we exploring?"),
+                (6, "A little break?"),
+                (7, "Thinking fox thoughts…"),
+                (4, "A tiny stretch!"),
+                (3, "Hi, Jagdish!"),
+            ];
+            let (row, msg) = choices[self.life.visits % choices.len()];
+            self.life.visits += 1;
+            self.life.spontaneous =
+                t + Duration::from_secs(if self.life.level == 2 { 18 } else { 60 });
+            self.react(row, msg, false)
+        }
+        None
+    }
+}
+#[test]
+fn corners() {
+    let r = Rect {
+        x: -100,
+        y: 0,
+        w: 500,
+        h: 300,
+    };
+    assert_eq!(steer(-100, 0, -99, -10, r), (-100, 0));
+    assert_eq!(steer(256, 144, 100, 10, r), (256, 144));
+    assert_eq!(steer(0, 0, 30, 40, r), (7, 10));
+}
+#[test]
+fn hours() {
+    assert_ne!(greeting(3), greeting(12));
+    assert_eq!(greeting(5), greeting(11));
+}
+#[test]
+fn battery() {
+    let dir = std::env::temp_dir().join(format!("luna-power-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let b = dir.join("BAT0");
+    fs::create_dir(&b).unwrap();
+    assert_eq!(power(&dir), Power::Unknown);
+    for (k, v) in [
+        ("type", "Battery"),
+        ("capacity", "20"),
+        ("status", "Discharging"),
+    ] {
+        fs::write(b.join(k), v).unwrap()
+    }
+    assert_eq!(power(&dir), Power::Low);
+    fs::write(b.join("capacity"), "21").unwrap();
+    assert_eq!(power(&dir), Power::Normal);
+    fs::write(b.join("status"), "Charging").unwrap();
+    assert_eq!(power(&dir), Power::Charging);
+    fs::remove_dir_all(&dir).unwrap()
+}

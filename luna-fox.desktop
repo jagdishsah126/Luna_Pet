@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Luna Fox
+Comment=An animated Himalayan snow fox for your desktop
+Exec=/usr/lib/luna-fox/luna-fox
+Icon=luna-fox
+Categories=Game;Amusement;
+Terminal=false
+StartupNotify=false
