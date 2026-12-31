@@ -26,4 +26,5 @@ Description: Luna the Himalayan snow fox
  Offline Rust and GTK 3 desktop companion for X11 with pointer tracking,
  random two-dimensional exploration, a sleep mode and fullscreen detection.
 END
-dpkg-deb -Zxz --root-owner-group --build "$d" ../luna-fox_1.4.0_amd64.deb
+version=$(sed -n 's/^Version: //p' "$d/DEBIAN/control")
+dpkg-deb -Zxz --root-owner-group --build "$d" "../luna-fox_${version}_amd64.deb"
