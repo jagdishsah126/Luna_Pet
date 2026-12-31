@@ -158,7 +158,7 @@ impl Pet {
             self.life.say(self.win, msg, force)
         }
     }
-    unsafe fn behavior(&mut self, x: i32, y: i32, mx: i32, my: i32, age: u64) -> Option<u32> {
+    unsafe fn behavior(&mut self, x: i32, y: i32, mx: i32, my: i32, age: u64, npt: u64) -> Option<u32> {
         let t = Instant::now();
         let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
         let speed = (mx - self.last.0).abs() + (my - self.last.1).abs();
@@ -234,6 +234,16 @@ impl Pet {
         }
         if self.life.game.is_some() || self.action != 0 {
             return None;
+        }
+        // Finish an already-started trick, but don't follow, roam, sample the
+        // screen, or start a spontaneous reaction during automatic bedtime.
+        // This does not change the persisted mode, manual sleep, or reminders.
+        if automatic_bedtime(npt, self.play.kind != 0) {
+            self.explorer.goal = None;
+            self.life.nap = false;
+            display(self, Notice::Bed.pose(self.step));
+            self.step = self.step.wrapping_add(1);
+            return Some(370);
         }
         if let Some(delay) = self.curiosity(x, y, mx, my) {
             return Some(delay);
@@ -334,4 +344,21 @@ fn battery() {
     fs::write(b.join("status"), "Charging").unwrap();
     assert_eq!(power(&dir), Power::Charging);
     fs::remove_dir_all(&dir).unwrap()
+}
+
+// The input is seconds on the Nepal-time clock, not the host's timezone.
+fn automatic_bedtime(npt: u64, trick_in_progress: bool) -> bool {
+    night(npt / 60 % 1440) && !trick_in_progress
+}
+
+#[test]
+fn automatic_bedtime_boundaries() {
+    for day in [0, 86400, 86400 * 21] {
+        assert!(!automatic_bedtime(day + 22 * 3600 + 29 * 60 + 59, false));
+        assert!(automatic_bedtime(day + 22 * 3600 + 30 * 60, false));
+        assert!(automatic_bedtime(day + 23 * 3600 + 59 * 60, false));
+        assert!(automatic_bedtime(day + 5 * 3600 + 59 * 60 + 59, false));
+        assert!(!automatic_bedtime(day + 6 * 3600, false));
+        assert!(!automatic_bedtime(day + 22 * 3600 + 30 * 60, true));
+    }
 }

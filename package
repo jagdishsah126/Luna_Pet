@@ -9,11 +9,13 @@ install -Dm644 luna-fox.desktop "$d/usr/share/applications/luna-fox.desktop"
 install -Dm644 icon.png "$d/usr/share/icons/hicolor/128x128/apps/luna-fox.png"
 for f in brave/*; do install -Dm644 "$f" "$d/usr/share/luna-fox/$f"; done
 install -Dm644 README.md "$d/usr/share/doc/luna-fox/README.md"
+install -Dm644 LICENSE "$d/usr/share/doc/luna-fox/LICENSE"
+install -Dm644 ARTWORK.md "$d/usr/share/doc/luna-fox/ARTWORK.md"
 mkdir -p "$d/DEBIAN" "$d/usr/bin"
 ln -s ../lib/luna-fox/luna-fox "$d/usr/bin/luna-fox"
 cat >"$d/DEBIAN/control" <<END
 Package: luna-fox
-Version: 1.4.0
+Version: 1.4.1
 Architecture: amd64
 Section: games
 Priority: optional
@@ -24,4 +26,5 @@ Description: Luna the Himalayan snow fox
  Offline Rust and GTK 3 desktop companion for X11 with pointer tracking,
  random two-dimensional exploration, a sleep mode and fullscreen detection.
 END
-dpkg-deb -Zxz --root-owner-group --build "$d" ../luna-fox_1.4.0_amd64.deb
+version=$(sed -n 's/^Version: //p' "$d/DEBIAN/control")
+dpkg-deb -Zxz --root-owner-group --build "$d" "../luna-fox_${version}_amd64.deb"
