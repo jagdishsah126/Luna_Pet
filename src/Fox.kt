@@ -1,0 +1,255 @@
+package np.com.jagdishsah.luna.play
+import android.app.*
+import android.app.usage.*
+import android.content.*
+import android.graphics.PixelFormat
+import android.os.*
+import android.provider.Settings
+import android.view.*
+import android.widget.*
+import java.util.ArrayDeque
+import kotlin.math.*
+
+class Fox:Service(){
+ companion object{@Volatile var live=false}
+ override fun onBind(i:Intent?)=null
+ val h=Handler(Looper.getMainLooper())
+ val p by lazy{prefs()}
+ val wm by lazy{getSystemService(WindowManager::class.java)!!}
+ val power by lazy{getSystemService(PowerManager::class.java)!!}
+ val battery by lazy{getSystemService(BatteryManager::class.java)!!}
+ val keyguard by lazy{getSystemService(KeyguardManager::class.java)!!}
+ val clock by lazy{Clock(p.getLong("block",0),p.getLong("movie",0))}
+ val pet by lazy{Sprite(this)}
+ fun params(w:Int,height:Int,still:Boolean=false)=WindowManager.LayoutParams(w,height,2038,
+ WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or (if(still)WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0),PixelFormat.TRANSLUCENT)
+ val pos by lazy{params(dp(85),dp(92)).apply{gravity=Gravity.TOP or Gravity.LEFT;x=p.getInt("x",resources.displayMetrics.widthPixels-width-dp(14));y=p.getInt("y",resources.displayMetrics.heightPixels/2)}}
+ val card by lazy{LinearLayout(this).apply{gravity=Gravity.CENTER;orientation=LinearLayout.VERTICAL;background=round("29243F");setPadding(dp(16),dp(12),dp(16),dp(16))}}
+ val face by lazy{Sprite(this)}
+ val msg by lazy{TextView(this).apply{textSize=17f;gravity=Gravity.CENTER;setTextColor(color("FFF3FB"))}}
+ var last=SystemClock.elapsedRealtime()
+ var lastInteraction=last
+ var lastPoll=0L
+ var lastSave=0L
+ var currentApp=""
+ var low=false
+ var charging=false
+ var awake=false
+ var row=3
+ var step=0
+ var dir=-1
+ var dragging=false
+ var until=0L
+ var text=""
+ var alert:Kind?=null
+ val pending=ArrayDeque<Kind>()
+ fun play(n:Int){row=n;step=0;lastInteraction=SystemClock.elapsedRealtime()}
+ fun home(){startActivity(Intent(this,Home::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))}
+ fun move(){
+ val m=resources.displayMetrics
+ val maxX=max(0,m.widthPixels-pos.width)
+ pos.x=pos.x.coerceIn(0,maxX)
+ pos.y=pos.y.coerceIn(0,max(0,m.heightPixels-pos.height-dp(54)))
+ if(pos.x==0)dir=1 else if(pos.x==maxX)dir=-1
+ if(pet.parent!=null)wm.updateViewLayout(pet,pos)
+ }
+ fun gestures(){
+ var x=0f;var y=0f;var ox=0;var oy=0
+ val detector=GestureDetector(this,object:GestureDetector.SimpleOnGestureListener(){
+ override fun onDown(e:MotionEvent)=true
+ override fun onSingleTapConfirmed(e:MotionEvent):Boolean{play(3);return true}
+ override fun onDoubleTap(e:MotionEvent):Boolean{play(4);return true}
+ override fun onLongPress(e:MotionEvent){
+ val r=Reels.connected
+ if(currentApp==Reels.IG&&r!=null&&r.begin()){
+ Toast.makeText(this@Fox,"3 swipes · 20 seconds apart · tap Luna to stop",Toast.LENGTH_LONG).show()
+ }else home()
+ }
+ })
+ pet.setOnTouchListener{_,e->
+ detector.onTouchEvent(e)
+ when(e.actionMasked){
+ MotionEvent.ACTION_DOWN->{
+ val r=Reels.connected
+ if(r!=null&&r.left>0){r.cancel();Toast.makeText(this,"Reel session stopped",Toast.LENGTH_SHORT).show()}
+ clearTrick();dragging=true;x=e.rawX;y=e.rawY;ox=pos.x;oy=pos.y;lastInteraction=SystemClock.elapsedRealtime()}
+ MotionEvent.ACTION_MOVE->{pos.x=ox+(e.rawX-x).toInt();pos.y=oy+(e.rawY-y).toInt();move();pet.pose=if(e.rawX>x)76 else 84}
+ MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{dragging=false;p.edit().putInt("x",pos.x).putInt("y",pos.y).apply();if(abs(e.rawX-x)+abs(e.rawY-y)>dp(24))play(6)}
+ };true}
+ }
+ override fun onCreate(){
+ super.onCreate()
+ val nm=getSystemService(NotificationManager::class.java)!!
+ nm.createNotificationChannel(NotificationChannel("fox","Floating Luna",NotificationManager.IMPORTANCE_LOW))
+ val open=PendingIntent.getActivity(this,0,Intent(this,Home::class.java),PendingIntent.FLAG_IMMUTABLE)
+ val stop=PendingIntent.getService(this,1,Intent(this,Fox::class.java).setAction("stop"),PendingIntent.FLAG_IMMUTABLE)
+ startForeground(1,Notification.Builder(this,"fox").setSmallIcon(applicationInfo.icon).setContentTitle("Luna Fox").setContentText("Companion and reminders active").setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build())
+ }
+ override fun onStartCommand(intent:Intent?,flags:Int,id:Int):Int{
+ if(intent?.action=="stop"||!Settings.canDrawOverlays(this)){
+ if(intent?.action=="stop")p.edit().putBoolean("boot",false).apply()
+ stopSelf();return START_NOT_STICKY}
+ if(!live){
+ prepare();gestures();card.addView(face,dp(86),dp(94));card.addView(msg)
+ charging=battery.isCharging
+ live=true;h.post(loop)
+ }
+ when(intent?.action){
+ "anger"->pending.addFirst(Kind.SCROLL)
+ "trick"->{clearTrick();begin();row=0;lastInteraction=SystemClock.elapsedRealtime()}
+ "preview"->pending.add(Kind.STUDY)
+ "focus"->{p.edit().putLong("focus",System.currentTimeMillis()+1500000).apply();play(7)}
+ }
+ return START_STICKY
+ }
+ fun save(){p.edit().putLong("block",clock.block).putLong("movie",clock.movie).apply()}
+ val streak=Streak()
+ var cursor=0L
+ var voice:android.speech.tts.TextToSpeech?=null
+ var ready=false
+ fun prepare(){
+ if(voice!=null||!p.getBoolean("voice",true))return
+ voice=android.speech.tts.TextToSpeech(this){status->h.post{
+ val t=voice
+ if(t!=null&&status==0){
+ val v=t.voices?.firstOrNull{it.locale.language=="en"&&!it.isNetworkConnectionRequired&&!it.features.orEmpty().contains("notInstalled")}
+ if(v!=null){ready=t.setVoice(v)==0;t.setPitch(1.18f);t.setSpeechRate(1.1f)}
+ }
+ }}
+ }
+ fun angry(){
+ if(!p.getBoolean("voice",true))return
+ val line=listOf("Jagdish! Enough scrolling! Put the phone down. Now!","Hey, Jagdish! Thirty minutes! Your books miss you. Take a break!","Jagdish! Paws off the screen! Get up and stretch!").random()
+ fun speak(){if(ready&&alert==Kind.SCROLL&&p.getBoolean("voice",true))voice?.speak(line,0,null,"luna")}
+ if(ready)speak() else {prepare();h.postDelayed({speak()},1700)}
+ }
+ var nextTrick=SystemClock.elapsedRealtime()+12000
+ var trick=-1
+ var started=0L
+ var word=""
+ fun begin(){
+ trick=(trick+1)%6;started=SystemClock.elapsedRealtime()
+ word=listOf("reels","scroll","bugs","code","snack","exam").random()
+ }
+ fun clearTrick(){
+ started=0;pet.bite="";pet.rotation=0f;pet.scaleX=1f;pet.scaleY=1f;pet.invalidate()
+ nextTrick=SystemClock.elapsedRealtime()+kotlin.random.Random.nextLong(17000,44000)
+ }
+ fun perform(now:Long):Boolean{
+ val f=((now-started)/85).toInt()
+ if(f>=24){clearTrick();return false}
+ val beat=sin(f*Math.PI/4).toFloat()
+ when(trick){
+ 0->{pet.pose=32+f%5;pet.rotation=15f*f;pet.scaleX=.71f;pet.scaleY=.71f}
+ 1->{pet.pose=24+f%4;pet.rotation=beat*19;pet.scaleX=.85f;pet.scaleY=.85f+beat*.09f}
+ 2->{pet.pose=if(f%4<2)2 else 0;pet.bite=word.dropLast(min(word.length,f/4));pet.rotation=beat*5;pet.invalidate()}
+ 3->pet.pose=32+f%5
+ 4->pet.pose=72+f%16
+ 5->{pet.pose=48+f%6;pet.rotation=beat*12;pet.scaleY=.86f+beat*.12f}
+ }
+ return true
+ }
+ fun usage(now:Long){
+ if(!p.getBoolean("auto",false)||!access()){
+ currentApp="";cursor=0;streak.reset();Reels.connected?.cancel();return}
+ val first=cursor==0L||now<cursor||now-cursor>5000
+ if(first){streak.reset();currentApp=""}
+ val events=getSystemService(UsageStatsManager::class.java)!!.queryEvents(if(first)now-60000 else cursor,now)?:return
+ val e=UsageEvents.Event()
+ fun track(t:Long){
+ if(streak.advance(t,currentApp))pending.addFirst(Kind.SCROLL)
+ }
+ while(events.hasNextEvent()){
+ events.getNextEvent(e)
+ if(e.eventType==1){
+ currentApp=e.packageName?:""
+ if(!first)track(e.timeStamp)
+ }
+ if(e.eventType==2&&currentApp==e.packageName)currentApp=""
+ }
+ cursor=now
+ track(now)
+ }
+ fun show(k:Kind,elapsed:Long){
+ Reels.connected?.cancel()
+ clearTrick()
+ val big=k==Kind.SCROLL
+ val size=if(big)min(dp(248),resources.displayMetrics.heightPixels/3) else dp(86)
+ face.layoutParams=LinearLayout.LayoutParams(size,size*13/12)
+ face.angry=big;face.invalidate()
+ card.background=round(if(big)"52172D" else "29243F")
+ msg.textSize=if(big)21f else 17f
+ alert=k;until=elapsed+k.secs*1000
+ text=when(k){
+ Kind.STUDY->{val i=p.getInt("quote",0);p.edit().putInt("quote",(i+1)%240).apply();"Water + study time\n\n"+quote(i)}
+ Kind.BED->"My eyes are closing, Jagdish.\nLet’s call it a night."
+ Kind.WATER->"Water break\n\nTake a sip, Jagdish."
+ Kind.FOCUS->"25 minutes done!\nStretch a little."
+ Kind.SCROLL->"JAGDISH! ENOUGH!\n30 minutes already.\nPut the phone down!"
+ Kind.MOVIE->"Two hours of viewing.\nPause and give your eyes a break."
+ }
+ val box=params(min(dp(340),resources.displayMetrics.widthPixels-dp(24)),-2,true)
+ box.gravity=Gravity.CENTER
+ wm.addView(card,box)
+ if(big)angry()
+ }
+ fun hide(){voice?.stop();face.rotation=0f;if(card.parent!=null)wm.removeViewImmediate(card);alert=null}
+ fun update():Long{
+ val elapsed=SystemClock.elapsedRealtime()
+ val now=System.currentTimeMillis()
+ val dt=(elapsed-last).coerceIn(0L,2000L);last=elapsed
+ if(!power.isInteractive||keyguard.isKeyguardLocked){
+ if(awake){cursor=0;streak.reset();Reels.connected?.cancel();save();awake=false;currentApp="";if(alert!=null)pending.addFirst(alert!!);hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
+ return 2000}
+ if(!awake){move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
+ if(elapsed-lastPoll>=1000||lastPoll==0L){
+ lastPoll=elapsed
+ try{usage(now)}catch(_:SecurityException){currentApp=""}
+ val charge=battery.isCharging
+ val tired=!charge&&battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..20
+ if(charge&&!charging)play(4) else if(tired&&!low)play(5)
+ low=tired;charging=charge
+ }
+ Reels.connected?.advance(currentApp)
+ val d=day(now)
+ if(p.getLong("day",-1)!=d){clock.movie=0;p.edit().putLong("day",d).putLong("movie",0).apply()}
+ pending.addAll(clock.step(now,dt,p.getBoolean("manual",false)||movieApp(currentApp),false))
+ if(p.getLong("focus",Long.MAX_VALUE)<=now){pending.add(Kind.FOCUS);p.edit().remove("focus").apply()}
+ if(elapsed-lastSave>10000){save();lastSave=elapsed}
+ if(alert!=null&&elapsed>=until)hide()
+ if(alert==null&&pending.isNotEmpty())show(pending.removeFirst(),elapsed)
+ val a=alert
+ if(a!=null){
+ val frame=(elapsed/250%6).toInt()
+ face.rotation=if(a==Kind.SCROLL) (if(frame%2==0) -6f else 6f) else 0f
+ face.pose=when(a){Kind.SCROLL->if(frame%3==0)58 else 57;Kind.BED->if(frame==0)1 else 2;Kind.WATER->48+frame;Kind.STUDY->56+frame;else->64+frame}
+ msg.text=text+"\n\n"+((until-elapsed+999)/1000)+" s"
+ }
+ if(dragging)return 150
+ val idle=elapsed-lastInteraction
+ val eco=low||p.getBoolean("eco",true)
+ val active=p.getLong("focus",0)>now
+ if(started!=0L&&perform(elapsed))return 82
+ if(p.getBoolean("tricks",true)&&!active&&!low&&a==null&&row==0&&elapsed>=nextTrick&&idle<90000&&!night(minute(now))){begin();return 50}
+ if(row>0){
+ pet.pose=row*8+step;step++
+ if(step>=intArrayOf(6,8,8,4,5,8,6,6,6)[row]){step=0;row=0}
+ return 105}
+ val sleepy=idle>90000||low||(night(minute(now))&&idle>5000)
+ if(sleepy){pet.pose=2;return if(a==null)1000 else 250}
+ if(p.getBoolean("walk",true)&&!active&&a==null&&idle>2000){
+ pos.x+=dp(4)*dir;move();pet.pose=(if(dir>0)8 else 16)+step++%8
+ return if(eco)140 else 85}
+ pet.pose=(if(active)56 else 0)+step++%6
+ return if(eco&&a==null)290 else 160
+ }
+ val loop=object:Runnable{override fun run(){
+ if(!Settings.canDrawOverlays(this@Fox)){stopSelf();return}
+ try{h.postDelayed(this,update())}catch(_:WindowManager.BadTokenException){stopSelf()}catch(_:SecurityException){stopSelf()}
+ }}
+ override fun onConfigurationChanged(c:android.content.res.Configuration){super.onConfigurationChanged(c);dragging=false;move()}
+ override fun onDestroy(){
+ h.removeCallbacksAndMessages(null);if(live){save();hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
+ Reels.connected?.cancel();voice?.shutdown();voice=null;live=false;super.onDestroy()
+ }
+}

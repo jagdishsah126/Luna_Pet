@@ -1,0 +1,47 @@
+package np.com.jagdishsah.luna.play
+fun main(){
+ val noon=22500000L
+ val c=Clock()
+ check(c.step(noon,1799999,true,false).isEmpty())
+ check(c.step(noon,1,true,false)==listOf(Kind.WATER))
+ check(c.step(noon,1800000,true,false)==listOf(Kind.STUDY))
+ check(c.step(noon,0,false,false).isEmpty())
+ check(c.movie==3600000L)
+ val film=Clock(0,7199999)
+ check(film.step(noon,1,true,false)==listOf(Kind.MOVIE))
+ check(film.movie==0L)
+ check(Kind.STUDY.secs==10&&Kind.MOVIE.secs==30)
+ val t=60300000L
+ val b=Clock()
+ check(minute(t)==1350)
+ check(b.step(t-1,0,false,false).isEmpty())
+ check(b.step(t,1,false,false)==listOf(Kind.BED))
+ check(b.step(t+599999,1,false,false).isEmpty())
+ check(b.step(t+600000,1,false,false)==listOf(Kind.BED))
+ check(night(359)&&!night(360)&&night(0)&&!night(1349))
+ check(day(899999)== -1L || day(86400899999L)!=day(86400900000L))
+ check((0..239).map{quote(it)}.toSet().size==240)
+ check(movieApp("com.brave.browser")&&movieApp("org.videolan.vlc")&&!movieApp("org.notes"))
+ check(Clock().step(noon,1800000,false,true).contains(Kind.SCROLL))
+ val z=Streak()
+ val ig="com.instagram.android"
+ val yt="com.google.android.youtube"
+ val fb="com.facebook.katana"
+ check(!z.advance(1,ig))
+ check(!z.advance(600001,yt))
+ check(!z.advance(1200001,fb))
+ check(!z.advance(1800000,fb))
+ check(z.advance(1800001,fb))
+ check(!z.advance(1800002,fb))
+ check(!z.advance(2900000,"org.notes"))
+ check(z.total==0L)
+ check(!z.advance(3000000,yt))
+ check(!z.advance(4799999,yt))
+ z.reset()
+ check(!z.advance(4800000,yt))
+ check(z.total==0L)
+ check(z.advance(6600000,yt))
+ check(Kind.SCROLL.secs==15)
+ println("PASS: cross-app streak, exact 30-minute threshold, unrelated app, lock reset, YouTube only")
+ println("PASS: water, study, movie, bedtime, quotes, viewing detection and social break")
+}
