@@ -13,7 +13,7 @@ mkdir -p "$d/DEBIAN" "$d/usr/bin"
 ln -s ../lib/luna-fox/luna-fox "$d/usr/bin/luna-fox"
 cat >"$d/DEBIAN/control" <<END
 Package: luna-fox
-Version: 1.3.0
+Version: 1.4.0
 Architecture: amd64
 Section: games
 Priority: optional
@@ -22,6 +22,6 @@ Installed-Size: $(du -sk "$d/usr" |cut -f1)
 Depends: espeak-ng, libglib2.0-bin, libc6 (>= 2.34), libgcc-s1, libgtk-3-0 (>= 3.22), libgdk-pixbuf-2.0-0, libcairo2, libglib2.0-0, libx11-6
 Description: Luna the Himalayan snow fox
  Offline Rust and GTK 3 desktop companion for X11 with pointer tracking,
- optional walks, a sleep mode and fullscreen detection.
+ random two-dimensional exploration, a sleep mode and fullscreen detection.
 END
-dpkg-deb -Zxz --root-owner-group --build "$d" ../luna-fox_1.3.0_amd64.deb
+dpkg-deb -Zxz --root-owner-group --build "$d" ../luna-fox_1.4.0_amd64.deb

@@ -153,7 +153,9 @@ unsafe fn area(x: i32, y: i32) -> Rect {
 include!("behavior.rs");
 include!("reminders.rs");
 include!("play.rs");
+include!("explore.rs");
 struct Pet {
+    explorer: Explorer,
     play: Play,
     reminders: Reminders,
     life: Life,
@@ -265,22 +267,13 @@ extern "C" fn tick(_: P) -> i32 {
                 p.step = usize::MAX
             }
             row * 8 + col
-        } else if night(nepal() / 60 % 1440) && age >= 4 && p.life.game.is_none() {
+        } else if !p.roam && night(nepal() / 60 % 1440) && age >= 4 && p.life.game.is_none() {
             ms = 370;
             Notice::Bed.pose(p.step)
-        } else if p.roam && p.life.power != Power::Low && (dx.abs() > 95 || dy.abs() > 105) {
-            let a = area(x + W / 2, y + H / 2);
-            if x <= a.x {
-                p.dir = 1
-            } else if x + W >= a.x + a.w {
-                p.dir = -1
-            }
-            gtk_window_move(
-                p.win,
-                (x + 11 * p.dir).clamp(a.x, a.x + (a.w - W).max(0)),
-                y,
-            );
-            (if p.dir > 0 { 8 } else { 16 }) + p.step % 8
+        } else if p.roam && p.life.power != Power::Low && p.life.game.is_none() {
+            let (pose, delay) = p.explore(x, y, mx, my);
+            ms = delay;
+            pose
         } else if p.follow && age < 3 && (dx.abs() > 6 || dy.abs() > 6) {
             72 + gaze(dx, dy)
         } else {
@@ -303,7 +296,7 @@ fn save(p: &Pet) {
         let _ = fs::write(
             &p.config,
             format!(
-                "{} {} {} {} {} {} {} {} {}",
+                "{} {} {} {} {} {} {} {} {} {} {}",
                 x,
                 y,
                 p.roam as i32,
@@ -312,7 +305,9 @@ fn save(p: &Pet) {
                 p.life.chat as i32,
                 p.play.trail as i32,
                 p.reminders.voice as i32,
-                p.reminders.watch as i32
+                p.reminders.watch as i32,
+                p.explorer.vision as i32,
+                p.explorer.fast as i32
             ),
         );
     }
@@ -336,6 +331,26 @@ extern "C" fn choose(_: P, data: P) {
             p.life.focus = None;
         }
         match n {
+            34 => {
+                p.explorer.vision = !p.explorer.vision;
+                if p.explorer.vision {
+                    p.roam = true;
+                    p.play.trail = false;
+                    p.sleep = false;
+                }
+                p.explorer.goal = None;
+                p.explorer.next_scan = Instant::now();
+                p.play.hold = Instant::now();
+            }
+            35 => p.explorer.fast = !p.explorer.fast,
+            36 => {
+                p.explorer.goal = None;
+                p.explorer.pause = Instant::now();
+                p.play.hold = Instant::now();
+                p.roam = true;
+                p.play.trail = false;
+                p.sleep = false;
+            }
             25 => {
                 p.play.trail = !p.play.trail;
                 p.roam = false;
@@ -458,6 +473,9 @@ extern "C" fn choose(_: P, data: P) {
             }
             10 => {
                 p.roam = !p.roam;
+                p.explorer.goal = None;
+                p.sleep = false;
+                p.play.hold = Instant::now();
                 if p.roam {
                     p.play.trail = false;
                 }
@@ -522,7 +540,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             let (mut x, mut y) = (0., 0.);
             gdk_event_get_root_coords(e, &mut x, &mut y);
             p.sleep = false;
-            p.roam = false;
+            p.explorer.goal = None;
             p.action = 3;
             p.step = 0;
             gtk_window_begin_move_drag(w, 1, x as i32, y as i32, gdk_event_get_time(e));
@@ -546,6 +564,23 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             let reminders = submenu("Reminders");
             let options = submenu("Preferences");
             for (n, label) in [
+                (
+                    34,
+                    if p.explorer.vision {
+                        "Disable screen sampling"
+                    } else {
+                        "Explore colours & shapes (sample screen)"
+                    },
+                ),
+                (36, "Pick a new destination"),
+                (
+                    35,
+                    if p.explorer.fast {
+                        "Normal pace"
+                    } else {
+                        "Faster exploration"
+                    },
+                ),
                 (
                     25,
                     if p.play.trail {
@@ -626,9 +661,9 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 (
                     10,
                     if p.roam {
-                        "Stop walking"
+                        "Pause exploration"
                     } else {
-                        "Walk around"
+                        "Explore whole screen"
                     },
                 ),
                 (
@@ -655,7 +690,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 let dest = match n {
                     3..=8 | 26..=30 => tricks,
                     22..=24 | 31..=33 => reminders,
-                    10 | 11 | 13 | 18 | 19 => options,
+                    35 | 11 | 13 | 18 | 19 => options,
                     _ => m,
                 };
                 gtk_menu_shell_append(dest, item);
@@ -734,6 +769,7 @@ fn main() {
         };
         gtk_window_move(w, x, y);
         let mut p = Box::new(Pet {
+            explorer: Explorer::new(&s),
             play: Play::new(&s),
             reminders: Reminders::new(dir.join("reminders")),
             life: Life::new(&s),
@@ -757,7 +793,8 @@ fn main() {
         p.reminders.voice = s.get(7) != Some(&0);
         p.reminders.watch = s.get(8) != Some(&0);
         if s.len() < 7 {
-            p.roam = false;
+            p.roam = true;
+            p.play.trail = false;
         }
         PET.with(|t| t.set(&mut *p as *mut Pet as P));
         on(w, "delete-event", close_pet as P, nil());

@@ -238,7 +238,7 @@ impl Pet {
         if let Some(delay) = self.curiosity(x, y, mx, my) {
             return Some(delay);
         }
-        if self.active.elapsed().as_secs() >= 120 {
+        if !self.roam && self.active.elapsed().as_secs() >= 120 {
             self.life.nap = true;
             display(self, 2);
             return Some(800);

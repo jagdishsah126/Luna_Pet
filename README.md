@@ -1,6 +1,6 @@
-# Luna Fox 1.3.0
+# Luna Fox 1.4.0
 
-[Download luna-fox_1.3.0_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/laptop/downloads/luna-fox_1.3.0_amd64.deb) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Download luna-fox_1.4.0_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/laptop/downloads/luna-fox_1.4.0_amd64.deb) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
 
 An independent offline desktop pet using Luna's original sprite sheet. No ChatGPT connection, microphone, cloud service or AI model. Reactions use local rules and the existing nine animation sequences and sixteen gaze directions.
 
@@ -8,13 +8,25 @@ An independent offline desktop pet using Luna's original sprite sheet. No ChatGP
 
 Quit any running copy of Luna before upgrading. Existing preferences are read automatically. Open the .deb in Mint's package installer or, from its download folder, run
 
-    sudo apt install ./luna-fox_1.3.0_amd64.deb
+    sudo apt install ./luna-fox_1.4.0_amd64.deb
 
-Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Move the pointer to bring Luna over. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Right-click Luna to choose how she moves. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+
+## Explore in 1.4
+
+Luna picks a new destination in a different horizontal and vertical third of the current monitor. She pauses, looks around, then sets off again. The work area excludes the desktop panels. Right-click to pause exploration, follow your mouse or choose a new destination. Use **Preferences → Faster exploration** to switch speeds. Sleep, low battery, study mode and fullscreen take priority. The previous movement preference is retained on upgrade.
+
+**Explore colours & shapes (sample screen)** starts visual exploration. It is off until selected. While exploring, Luna samples the visible X11 work area in memory when selecting destinations, at most once every six seconds. The frame is reduced to a coarse colour mask and discarded. No screen image is saved, uploaded or sent to an AI model. Select **Disable screen sampling** to return to random exploration. The preference is saved when you change it.
+
+Luna prefers isolated heart silhouettes and flower-like shapes with several petals. She also investigates bright red and blue patches and avoids returning to the same spot immediately. She may confuse icons for flowers or miss small, low-contrast, multicoloured or photographic objects. Try a large red heart on a plain background. Playful or Balanced mode enables discovery reactions.
+
+### Release checks
+
+The laptop workflow runs on pushes and pull requests targeting this branch. It compiles a clean Rust executable, runs the unit tests, builds a Debian package and tests the extracted binary in a virtual X11 display. Publication requires a passing job, a new version and matching checksums for the committed packages. The release ships the locally packaged .deb. The CI rebuild is for testing.
 
 ## New in 1.3
 
-**Follow my mouse** is enabled on first launch and when migrating from 1.2. Luna moves in two dimensions and stops about 120 pixels from your pointer. Right-click → **Stay here** parks her. Clicking or dragging pauses pursuit for five seconds. Walk around in Preferences switches to horizontal walks. Study mode, sleep, fullscreen and low battery pause pursuit.
+**Follow my mouse** switches from exploration to mouse pursuit. Luna moves in two dimensions and stops about 120 pixels from your pointer. Right-click → **Stay here** parks her. Clicking or dragging pauses pursuit for five seconds. Explore whole screen resumes two-dimensional travel. Study mode, sleep, fullscreen and low battery pause pursuit.
 
 **Tricks** includes spinning, dancing, bouncing, a gaze sweep and eating words from her own bubble. Luna never edits other apps or reads your clipboard. New installations start in Playful mode. Existing mode preferences are kept. Use Preferences to switch among Quiet, Balanced and Playful.
 
@@ -43,13 +55,13 @@ Right-click Luna to open the menu.
 - Check in shows the score, study time or reaction mode and battery state. Unknown is normal without a supported laptop battery.
 - Give a snack cycles through three responses. For ear scratches, move gently back and forth over her face. Arriving quickly near her can surprise her. Allow seven seconds between reactions.
 - Cycle Balanced → Playful → Quiet. Balanced offers spontaneous activities about every 25 seconds. Playful tries every 10–17 seconds. Quiet suppresses unsolicited gestures and greetings. Mute automatic messages keeps gestures. Explicit actions and timer results still show text.
-- Local time selects the launch greeting. After 120 seconds of pointer inactivity she naps. She greets you on waking in Balanced and Playful. Keyboard activity is not monitored.
+- Local time selects the launch greeting. Outside exploration, she naps after 120 seconds of pointer inactivity. She greets you on waking in Balanced and Playful. Keyboard activity is not monitored.
 - During ordinary use Luna checks the first supported system battery in /sys/class/power_supply every 30 seconds. At 20% or lower while discharging, automatic walking stops and the animation rate falls. Plugging in or completing a charge triggers a reaction when detected. Explicit games can still run.
 - Mode and automatic messages are saved alongside the original preferences.
 
 ## Controls
 
-- Click Luna to wake her and wave. Drag her to reposition and stop walking.
+- Click Luna to wake her and wave. Drag her to reposition and briefly pause movement.
 - Right-click her fur to jump, think, inspect, ask, droop her ears or wave.
 - Walk around moves horizontally and reverses at the work area edges. She stops near your pointer. Walking is off initially.
 - Watch pointer turns her head in 16 directions. Three seconds after motion stops she returns to idle. No pointer location history is stored.
