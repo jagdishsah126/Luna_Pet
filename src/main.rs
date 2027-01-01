@@ -365,6 +365,18 @@ extern "C" fn choose(_: P, data: P) {
             33 => {
                 p.reminders.watch = !p.reminders.watch;
                 p.reminders.social = 0;
+                p.reminders.lecture_until = 0;
+            }
+            37 => {
+                if !p.reminders.watch {
+                    p.life.say(p.win, "Start the social timer first.", true);
+                } else if p.reminders.lecture_active() {
+                    p.reminders.lecture_until = 0;
+                    p.life.say(p.win, "Lecture pass ended. YouTube timer restored.", true);
+                } else {
+                    p.reminders.lecture_until = p.reminders.from.elapsed().as_secs() + 3600;
+                    p.life.say(p.win, "YouTube lecture pass: 60 min. Other feeds still count.", true);
+                }
             }
 
             22 => {
@@ -611,6 +623,14 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                     },
                 ),
                 (
+                    37,
+                    if p.reminders.lecture_active() {
+                        "End YouTube lecture pass"
+                    } else {
+                        "YouTube lecture pass · 60 min"
+                    },
+                ),
+                (
                     22,
                     if p.reminders.manual {
                         "Stop manual movie timer"
@@ -688,7 +708,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 on(item, "activate", choose as P, n as P);
                 let dest = match n {
                     3..=8 | 26..=30 => tricks,
-                    22..=24 | 31..=33 => reminders,
+                    22..=24 | 31..=33 | 37 => reminders,
                     35 | 11 | 13 | 18 | 19 => options,
                     _ => m,
                 };

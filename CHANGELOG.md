@@ -1,8 +1,7 @@
-## Luna Fox 1.4.1 · Rest well, explore again
+## Luna Fox 1.4.2 · Learn without being scolded
 
-- At 22:30 Nepal time, automatic roaming, following, screen sampling and spontaneous tricks pause. The sleepy animation remains visible; existing explicit games or study sessions and already-started tricks can finish. The separate bedtime reminders continue.
-- At 06:00 Luna resumes according to the saved movement choice. Starting study together or a chase no longer changes that choice.
-- Source CI tests the actual packaged executable and both-axis movement, injects a clock into a separate test build to check bedtime and morning movement, and verifies the MIT and artwork notices in the Debian package. The exact tested package and checksum are published to GitHub Releases.
-- Existing preferences and reminder history are preserved. No change to the Android build.
+- Right-click → Reminders → YouTube lecture pass · 60 min temporarily excludes recognized YouTube titles from the continuous social timer. It expires automatically, can be ended early, and does not persist across launches. Other recognized social feeds still count.
+- Ambiguous titles naming another recognized feed are not exempt. This is an explicit study pass, not an automatic lecture detector. Water, bedtime and viewing reminders are unchanged.
+- Added regression tests for title classification, expiration, cancellation and the 30-minute streak boundary. Existing movement and bedtime package checks remain.
 
-Quit Luna and install with `sudo apt install ./luna-fox_1.4.1_amd64.deb`. X11 / x86-64.
+Quit Luna and install with `sudo apt install ./luna-fox_1.4.2_amd64.deb`. X11 / x86-64. Android unchanged.
