@@ -1,6 +1,6 @@
-# Luna Fox 1.4.1
+# Luna Fox 1.4.2
 
-[Download luna-fox_1.4.1_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.1/luna-fox_1.4.1_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.1/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Download luna-fox_1.4.2_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
 
 An independent offline desktop pet using Luna's original sprite sheet. No ChatGPT connection, microphone, cloud service or AI model. Reactions use local rules and the existing nine animation sequences and sixteen gaze directions.
 
@@ -8,7 +8,7 @@ An independent offline desktop pet using Luna's original sprite sheet. No ChatGP
 
 Quit any running copy of Luna before upgrading. Existing preferences are read automatically. Open the .deb in Mint's package installer or, from its download folder, run
 
-    sudo apt install ./luna-fox_1.4.1_amd64.deb
+    sudo apt install ./luna-fox_1.4.2_amd64.deb
 
 Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Right-click Luna to choose how she moves. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
 
@@ -36,7 +36,7 @@ The laptop workflow runs on pushes and pull requests targeting this branch. It c
 
 **Tricks** includes spinning, dancing, bouncing, a gaze sweep and eating words from her own bubble. Luna never edits other apps or reads your clipboard. New installations start in Playful mode. Existing mode preferences are kept. Use Preferences to switch among Quiet, Balanced and Playful.
 
-**Reminders** includes Preview angry Luna, Mute scolding and Stop social timer. A 15-second reminder follows 30 continuous minutes on recognized Instagram, Facebook, YouTube, Reddit, X or TikTok tabs. Once per second Luna checks the active browser title in memory on Brave, Chromium, Chrome and Firefox. It resets outside matching tabs. A paused lecture can count, and custom titles can be missed. No browsing data is written or sent. Speech uses eSpeak NG at system volume.
+**Reminders** includes Preview angry Luna, Mute scolding and Stop social timer. A 15-second reminder follows 30 continuous minutes on recognized Instagram, Facebook, YouTube, Reddit, X or TikTok tabs. Once per second Luna checks the active browser title in memory on Brave, Chromium, Chrome and Firefox. It resets outside matching tabs. A paused lecture can count, and custom titles can be missed. For a genuine lecture, choose **Reminders → YouTube lecture pass · 60 min**. Recognized YouTube titles are temporarily excluded from the continuous social streak; other recognized feeds still count. End the pass early from the same menu or let it expire. It does not verify content, persist on quit, or disable water, bedtime, or viewing reminders. It does not cancel a reminder already queued. No browsing data is written or sent. Speech uses eSpeak NG at system volume.
 
 ### Optional Brave Reel helper
 

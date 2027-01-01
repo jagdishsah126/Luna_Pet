@@ -135,22 +135,37 @@ impl Pet {
         None
     }
 }
-fn social_title(title: &str) -> bool {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SocialSite {
+    YouTube,
+    Other,
+}
+fn social_title(title: &str) -> Option<SocialSite> {
     let lower = title.to_lowercase();
-    lower.split(" - ").chain(lower.split(" | ")).any(|part| {
+    let mut youtube = false;
+    for part in lower.split(" - ").flat_map(|part| part.split(" | ")) {
         let s = part
             .trim_start_matches(|c: char| c == '(' || c == ')' || c == ' ' || c.is_ascii_digit())
             .trim();
-        matches!(
-            s,
-            "instagram" | "facebook" | "youtube" | "tiktok" | "reddit" | "x"
-        ) || s.ends_with(" • instagram")
-            || s.ends_with(" / x")
-    })
+        if matches!(s, "instagram" | "facebook" | "tiktok" | "reddit" | "x")
+            || s.ends_with(" • instagram") || s.ends_with(" / x") {
+            // A mixed/ambiguous title is never exempted as a lecture.
+            return Some(SocialSite::Other);
+        }
+        youtube |= s == "youtube";
+    }
+    if youtube { Some(SocialSite::YouTube) } else { None }
 }
-unsafe fn social_window(d: P, w: X) -> bool {
+fn social_active(site: Option<SocialSite>, lecture_until: u64, seconds: u64) -> bool {
+    match site {
+        Some(SocialSite::YouTube) => seconds >= lecture_until,
+        Some(SocialSite::Other) => true,
+        None => false,
+    }
+}
+unsafe fn social_window(d: P, w: X) -> Option<SocialSite> {
     let (mut t, mut fmt, mut n, mut left, mut buf) = (0, 0, 0, 0, nil());
-    let mut social = false;
+    let mut social = None;
     if XGetWindowProperty(
         d,
         w,
@@ -208,10 +223,28 @@ fn trail_test() {
 }
 #[test]
 fn social_test() {
-    assert!(social_title("(2) YouTube - Brave"));
-    assert!(social_title("Clip - YouTube - Brave"));
-    assert!(social_title("Instagram - Brave"));
-    assert!(!social_title("Installing YouTube tools - Brave"));
+    assert_eq!(social_title("(2) YouTube - Brave"), Some(SocialSite::YouTube));
+    assert_eq!(social_title("Clip - YouTube - Brave"), Some(SocialSite::YouTube));
+    assert_eq!(social_title("Instagram - Brave"), Some(SocialSite::Other));
+    assert_eq!(social_title("Installing YouTube tools - Brave"), None);
+    assert_eq!(social_title("YouTube - Instagram - Brave"), Some(SocialSite::Other));
+    assert_eq!(social_title("YouTube | Facebook - Brave"), Some(SocialSite::Other));
     assert_eq!(streak(1799, 1, true), (0, true));
     assert_eq!(streak(1799, 1, false), (0, false));
+}
+
+#[test]
+fn lecture_pass_is_bounded_and_youtube_only() {
+    let end = 3600;
+    let yt = Some(SocialSite::YouTube);
+    let other = Some(SocialSite::Other);
+    assert!(!social_active(yt, end, 0));
+    assert!(!social_active(yt, end, end - 1));
+    assert!(social_active(yt, end, end));
+    assert!(social_active(yt, 0, 0)); // cancelled or never started
+    assert!(social_active(other, end, 100));
+    assert!(!social_active(None, end, 100));
+    assert_eq!(streak(1799, 1, social_active(yt, end, end - 1)), (0, false));
+    assert_eq!(streak(1799, 1, social_active(other, end, end - 1)), (0, true));
+    assert_eq!(streak(0, 1, social_active(yt, end, end)), (1, false));
 }

@@ -141,8 +141,8 @@ fn media_class(wm: &str) -> Option<&'static str> {
             .any(|v| v == *k)
     })
 }
-unsafe fn player(watch: bool) -> (Option<&'static str>, bool) {
-    let mut social = false;
+unsafe fn player(watch: bool) -> (Option<&'static str>, Option<SocialSite>) {
+    let mut social = None;
     let g = gdk_display_get_default();
     let d = gdk_x11_display_get_xdisplay(g);
     gdk_x11_display_error_trap_push(g);
@@ -272,6 +272,7 @@ struct Reminders {
     voice: bool,
     watch: bool,
     social: u64,
+    lecture_until: u64,
     win: P,
     label: P,
     img: P,
@@ -334,6 +335,7 @@ impl Reminders {
             voice: true,
             watch: true,
             social: 0,
+            lecture_until: 0,
             win,
             label,
             img,
@@ -353,6 +355,9 @@ impl Reminders {
             saved: 0,
         }
     }
+    fn lecture_active(&self) -> bool {
+        self.from.elapsed().as_secs() < self.lecture_until
+    }
     fn persist(&self) {
         let _ = fs::write(
             &self.path,
@@ -364,7 +369,8 @@ impl Reminders {
         let s = self.from.elapsed().as_secs();
         let npt = nepal();
         if s != self.last || self.plan.slot.is_none() {
-            let (app, on_feed) = player(self.watch);
+            let (app, site) = player(self.watch);
+            let on_feed = social_active(site, self.lecture_until, s);
             let (seconds, fire) = streak(self.social, s.saturating_sub(self.last), on_feed);
             self.social = seconds;
             if fire {
