@@ -150,6 +150,7 @@ unsafe fn area(x: i32, y: i32) -> Rect {
     );
     r
 }
+mod autostart;
 include!("behavior.rs");
 include!("reminders.rs");
 include!("play.rs");
@@ -494,14 +495,9 @@ extern "C" fn choose(_: P, data: P) {
             11 => p.follow = !p.follow,
             12 => p.sleep = !p.sleep,
             13 => {
-                let result = if p.auto.exists() {
-                    fs::remove_file(&p.auto)
-                } else {
-                    fs::create_dir_all(p.auto.parent().unwrap())
-                        .and_then(|_| fs::write(&p.auto, include_str!("../luna-fox.desktop")))
-                };
-                if let Err(e) = result {
-                    eprintln!("Login setting: {}", e)
+                if let Err(e) = autostart::toggle(&p.auto) {
+                    eprintln!("Login setting: {}", e);
+                    p.life.say(p.win, "Could not change login startup. Check system settings.", true);
                 }
             }
             14 => gtk_main_quit(),
@@ -696,11 +692,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 (12, if p.sleep { "Wake up" } else { "Sleep" }),
                 (
                     13,
-                    if p.auto.exists() {
-                        "Disable start at login"
-                    } else {
-                        "Start at login"
-                    },
+                    autostart::label(&p.auto),
                 ),
                 (14, "Quit Luna"),
             ] {

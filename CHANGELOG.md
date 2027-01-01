@@ -1,3 +1,9 @@
+## Unreleased · desktop login reliability
+
+- Start at login stays off on a new installation. The menu recognizes `Hidden=true` in Luna's ordinary user autostart entry (including a disable from Xfce), instead of treating any existing file as enabled.
+- An explicit toggle updates only the entry's Hidden setting, preserving other fields. Customized commands, desktop filters, ambiguous entries and symlinks are left alone with a system-settings message. No changes to current installed packages or Android.
+- Tests use isolated temporary directories; virtual X11 package tests are unchanged. Actual desktop login remains a real-device check.
+
 ## Luna Fox 1.4.2 · Learn without being scolded
 
 - Right-click → Reminders → YouTube lecture pass · 60 min temporarily excludes recognized YouTube titles from the continuous social timer. It expires automatically, can be ended early, and does not persist across launches. Other recognized social feeds still count.
