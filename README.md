@@ -6,14 +6,14 @@ Luna is an offline animated fox who keeps you company while you study. She can w
 
 | Device | Source and instructions | Installer |
 | --- | --- | --- |
-| Linux Mint XFCE · X11 · x86-64 | [laptop · Rust and GTK 3](https://github.com/jagdishsah126/Luna_Pet/tree/laptop) | [Luna Fox 1.4.1 (.deb)](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.1/luna-fox_1.4.1_amd64.deb) |
+| Linux Mint XFCE · X11 · x86-64 | [laptop · Rust and GTK 3](https://github.com/jagdishsah126/Luna_Pet/tree/laptop) | [Luna Fox 1.4.2 (.deb)](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) |
 | Android 8+ · includes Android 13 | [mobile · Kotlin](https://github.com/jagdishsah126/Luna_Pet/tree/mobile) | [Luna Play 1.1.0 (.apk)](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.1.0.apk) |
 
-Each platform branch includes the original sprites, build scripts, and tests. The latest Linux installer is built, tested, and published from the same artifact in [GitHub Releases](https://github.com/jagdishsah126/Luna_Pet/releases/tag/laptop-v1.4.1), with a SHA-256 checksum. Android and earlier installers remain in their branch downloads folders. Choose a branch before cloning source.
+Each platform branch includes the original sprites, build scripts, and tests. The latest Linux installer is built, tested, and published from the same artifact in [GitHub Releases](https://github.com/jagdishsah126/Luna_Pet/releases/tag/laptop-v1.4.2), with a SHA-256 checksum. Android and earlier installers remain in their branch downloads folders. Choose a branch before cloning source.
 
 ## First launch
 
-**Laptop** — Open Luna Fox from the applications menu. Luna explores the screen, follows your mouse and can look for flowers and hearts. Right-click for tricks, study mode, social reminders and preferences. From 22:30 through 05:59 Nepal time automatic movement pauses; it resumes at 06:00 without changing preferences.
+**Laptop** — Open Luna Fox from the applications menu. Luna explores the screen, follows your mouse and can look for flowers and hearts. Right-click for tricks, study mode, social reminders and preferences. A 60-minute YouTube lecture pass is available under Reminders; other recognized social feeds still count. From 22:30 through 05:59 Nepal time automatic movement pauses; it resumes at 06:00 without changing preferences.
 
 **Mobile** — Open Luna Play and tap Start floating Luna. Allow display over other apps and tap Start again. App timing and Instagram gestures are optional. Read the [mobile setup guide](https://github.com/jagdishsah126/Luna_Pet/tree/mobile#readme) before enabling them.
 
