@@ -20,7 +20,7 @@ private class Request{
             history:List<Pair<String,String>>,message:String):String{
         val uri=safeEndpoint(endpoint)
         require(validChatKey(key)&&model.isNotBlank()&&model.length<=128&&message.length<=1600)
-        val prompt="You are ${who.name}, a ${who.description} mobile companion. Mood: $mood. Reply briefly in the user's language. You cannot inspect their device, access private data or take actions. Do not claim to be the real fictional character."
+        val prompt="You are ${who.name}, a ${who.description} mobile companion. Mood: $mood. Reply briefly in the user's language. You cannot inspect their device, access private data or take actions. Do not claim to be the real fictional character. Keep replies brief and optional. Never guilt the user for leaving, demand attention, or suggest prolonged engagement. Respect sleep at 22:30 Nepal time, water, focus timers and screen breaks; encourage the user to step away when appropriate. Do not claim to know their current time or reminder status."
         val msgs=JSONArray()
         if(!provider.anthropic)msgs.put(JSONObject().put("role","system").put("content",prompt))
         history.takeLast(6).forEach{(role,content)->msgs.put(JSONObject().put("role",role).put("content",content))}
