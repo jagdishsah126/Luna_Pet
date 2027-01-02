@@ -33,11 +33,13 @@ menu() {
 }
 launch
 expect_size 144 156
+echo "Initial window: ${WIDTH}x${HEIGHT}"
 # Menu order: Companion lounge, Size, Movement speed, Appearance, ...
 menu
 xdotool key --delay 140 Home Down Right End Return
 expect_size 288 312
 test "$(awk '{print $12}' "$settings")" = 6
+echo "Enlarged window: ${WIDTH}x${HEIGHT}"
 menu
 xdotool key --delay 140 Home Down Down Right Home Return
 for i in $(seq 1 30); do
@@ -45,10 +47,12 @@ for i in $(seq 1 30); do
   sleep .1
 done
 test "$(awk '{print $15}' "$settings")" = 50
+echo "Saved speed 50%"
 menu
 xdotool key --delay 140 Home Down Right Home Return
 expect_size 86 94
 test "$(awk '{print $12}' "$settings")" = 2
+echo "Reduced window: ${WIDTH}x${HEIGHT}"
 kill "$pid"
 wait "$pid" || true
 pid=
