@@ -84,8 +84,15 @@ def portrait(path):
             frame = pic.flip(True) if i//8 == 2 else pic
             bounce = (0, 3, 5, 3)[i%4] if i//8 in (1,2,3,4) else 0
             frame.copy_area(0, 0, w, h, sheet, i%8*144+(144-w)//2, i//8*156+149-h-bounce)
-    if sheet.get_has_alpha() and not any(sheet.get_pixels()[3::4]):
-        raise ValueError()
+    if sheet.get_has_alpha():
+        pixels = sheet.get_pixels()
+        stride = sheet.get_rowstride()
+        # Empty frames would leave the pet without a clickable region.
+        for i in range(88):
+            start = (i//8*156)*stride + i%8*144*4 + 3
+            if not any(max(pixels[a:a+144*4:4]) >= 160
+                       for a in range(start, start+156*stride, stride)):
+                raise ValueError()
     return sheet.save_to_bufferv("png", [], [])[1]
 
 
@@ -260,11 +267,12 @@ class Lounge(Gtk.Window):
         self.message = entry("Ask me about my mood or studying…", 1600)
         self.message.connect("activate", self.send)
         self.send_button = button("Send", self.send)
+        self.clear_button = button("Clear chat",self.clear)
         self.speak = Gtk.CheckButton(label="Read replies aloud with eSpeak")
         self.status = label("", "small")
         add(page, self.chat_title)
         page.pack_start(scroll, True, True, 0)
-        add(page, self.speak, self.message, row(self.send_button,button("Clear chat",self.clear)),self.status)
+        add(page, self.speak, self.message, row(self.send_button,self.clear_button),self.status)
         page = self.page("Connection")
         self.provider = Gtk.ComboBoxText()
         for provider in PRESETS:
@@ -368,6 +376,7 @@ class Lounge(Gtk.Window):
         self.nickname.set_text(self.name)
         if i==4:
             self.pending = None
+        self.message.set_text("")
         self.clear()
         self.note.set_text(f"Happy birthday, {self.name}!" if date==datetime.date.today().strftime("%m-%d")
                            else "Saved. Character switches wait for study or chase to finish.")
@@ -392,10 +401,13 @@ class Lounge(Gtk.Window):
         self.history.clear()
         self.transcript.get_buffer().set_text("")
         provider = self.provider.get_active_text()
-        self.chat_title.set_text(f"{CAST[self.who][0]}   /   {provider}")
+        self.chat_title.set_text(f"{CAST[self.who][0]}   /   {provider.split(' · ')[0]}")
+        try:
+            host = urlsplit(self.url.get_text()).hostname or "your endpoint"
+        except ValueError:
+            host = "invalid endpoint"
         self.status.set_text("Local keyword replies. Choose Connection for a model." if provider=="Offline"
-                             else "Send to " + (urlsplit(self.url.get_text()).hostname or "your endpoint")
-                             if "[" not in self.url.get_text() else "Check the endpoint before sending.")
+                             else "Send to " + host)
 
     def append(self, speaker, text):
         buf = self.transcript.get_buffer()
@@ -425,6 +437,7 @@ class Lounge(Gtk.Window):
         self.tabs.get_nth_page(2).set_sensitive(False)
         self.apply.set_sensitive(False)
         self.send_button.set_sensitive(False)
+        self.clear_button.set_sensitive(False)
         self.status.set_text("Waiting for " + provider + "…")
         args = (provider,*settings,self.who,mood,list(self.history),text)
 
@@ -444,6 +457,7 @@ class Lounge(Gtk.Window):
         self.tabs.get_nth_page(2).set_sensitive(True)
         self.apply.set_sensitive(True)
         self.send_button.set_sensitive(True)
+        self.clear_button.set_sensitive(True)
         self.append(CAST[self.who][0],answer)
         if status.endswith(" reply") and status!="Offline reply":
             self.history = (self.history + [{"role":"user","content":text},

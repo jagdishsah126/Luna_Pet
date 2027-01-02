@@ -178,7 +178,7 @@ impl Pet {
         let dir = self.circle.folder.clone();
         if let Ok(raw) = fs::read_to_string(dir.join("profile-v2")) {
             let profile = Profile::parse(&raw);
-            if profile != self.circle.profile {
+            if profile != self.circle.profile || self.life.name != profile.name {
                 let changed = profile.who != self.circle.profile.who ||
                     (profile.who==4 && profile.guest != self.circle.profile.guest);
                 if changed && (self.life.focus.is_some() || self.life.game.is_some()) {
@@ -186,13 +186,20 @@ impl Pet {
                 } else {
                     if changed {
                         let sheet = load_cast(&self.circle.path(&profile));
-                        if sheet.is_null() { return; }
+                        if sheet.is_null() {
+                            // Keep the previous sprite and continue updating moods.
+                            self.circle.next=t+Duration::from_secs(5);
+                            self.life.say(self.win,"Can't open this companion. Choose another in the lounge.",false);
+                            return;
+                        }
                         g_object_unref(self.sheet);
                         self.sheet = sheet;
                         self.frame = 999;
                         display(self, 0);
                         self.circle.journal = Journal::read(&dir.join(format!("memory-{}",profile.who)));
                         self.circle.last_pat = None;
+                        self.life.snacks = 0;
+                        self.life.visits = 0;
                     }
                     self.life.name = profile.name.clone();
                     self.circle.profile = profile;

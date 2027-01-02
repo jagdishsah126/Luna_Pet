@@ -1,22 +1,53 @@
-# Luna Fox 1.4.2
+# Luna Fox 2.0 · Linux beta
 
-[Download luna-fox_1.4.2_amd64.deb](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+A desktop companion for Linux Mint XFCE on X11, with four local characters, a guest portrait and optional model chat. Luna works offline on first launch. Only the chat panel can contact a model.
 
-An independent offline desktop pet using Luna's original sprite sheet. No ChatGPT connection, microphone, cloud service or AI model. Reactions use local rules and the existing nine animation sequences and sixteen gaze directions.
+![Luna the fox, Pipal the red panda, Tara the rabbit and Kalo the cat](preview/companions.png)
 
-## Linux Mint 21 or 22, XFCE, X11, Intel/AMD 64-bit
+[Download the amd64 beta](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta1_amd64.deb) · [Checksum](preview/SHA256SUMS) · [Tested source commit](preview/SOURCE) · [Stable Linux branch](https://github.com/jagdishsah126/Luna_Pet/tree/laptop)
 
-Quit any running copy of Luna before upgrading. Existing preferences are read automatically. Open the .deb in Mint's package installer or, from its download folder, run
+Quit any running Luna first. This beta upgrades the existing luna-fox package in place and reads your previous settings. Open the downloaded file in Mint's package installer or run this from Downloads.
 
-    sudo apt install ./luna-fox_1.4.2_amd64.deb
+    sudo apt install ./luna-fox_2.0.0~beta1_amd64.deb
 
-Launch Luna Fox from the applications menu (Games), or run `luna-fox` in a terminal. Right-click Luna to choose how she moves. One instance runs per user. To test without installing, extract the source archive, enter Luna and run `bash build && ./luna-fox` after installing the build tools below. Start at login needs the installed package.
+Launch **Luna Fox** from the applications menu and right-click the pet. Choose **Companions · profile & chat…**. Enter your preferred name in place of Jagdish, choose a companion, then press **Save & switch**. A blank name becomes “friend”. Changes apply within a few seconds. Switching waits until a study session or chase ends. Birthdays are optional and use MM-DD on the computer's local date.
+
+## Who keeps you company?
+
+| Companion | Favourite activity | Personality |
+| --- | --- | --- |
+| Luna | Exploring for hearts and bright colours | Gentle and inquisitive |
+| Pipal | Bouncing and chasing snacks | A red panda fond of momo |
+| Tara | Watching the sky and dancing | A patient moon rabbit |
+| Kalo | Looking around and spinning | A dry-witted midnight cat |
+
+Use **Import PNG** for one guest slot. Choose your own visible portrait up to 4096 pixels per side or a 1152 × 1716 sprite sheet with eight columns and eleven rows of 144 × 156 frames. Use a transparent background. Portraits bob and flip as a unit. Full sheets use idle, two walking directions, wave, jump, droop, ask, think, inspect and two rows of pointer gaze. Every cell needs visible pixels. A replacement guest shares the guest journal.
+
+- **Appearance** picks a size and an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00.
+- **Tricks** can perch above a window or peek beside it for 16 seconds. First select a non-maximized window with room around it. The pet follows that window until focus changes. Climb uses a screen edge. Click the pet to stop. These actions pause for low power, bedtime or study.
+- **Preferences → React to work apps locally** enables occasional reactions to supported editors, readers, terminals and music players. The app uses X11 window classes locally. Reactions need 15 seconds in an app category and have a five-minute cooldown.
+- **Companions** shows energy, joy, curiosity, boredom, friendship and activity counts. Each companion remembers completed focus sessions by starting hour. Finish two sessions in the same local clock hour to learn a study habit. The 22:30 bedtime still uses Nepal time.
+- Pats contribute up to 12 friendship points, snacks up to 8, completed games up to 20, study up to 80, and chat interactions up to 10. The total stops at 100. These are local rules. Mood affects spontaneous actions as well as conversation.
+
+## Chat and voice
+
+**Chat** starts with short offline keyword replies. Try “How are you?” or “Help me study”. Enable **Read replies aloud** for optional eSpeak NG speech. The spoken part is limited to 600 characters. Voice input is not recorded.
+
+For a model, open **Connection**. Select OpenAI, Gemini, Anthropic, Ollama or **Custom**. Enter the exact model ID your provider offers, then the API key. Return to **Chat** and press **Send**. Only choose a server you trust. For Custom, enter the full OpenAI-compatible Chat Completions endpoint, including the path, before entering your key. Native Anthropic Messages has its own preset. Other protocols need a compatible gateway. Ollama uses a separate local server on port 11434 with a model you already have.
+
+The key is masked and kept in memory only for this lounge session. Changing the endpoint clears it. Closing the lounge clears the key and conversation. Never put a real key in the repository. Remote connections require HTTPS. Localhost also allows HTTP without a key. Redirects are rejected. A failed request gives a labelled offline reply. Network timeouts and provider fees may apply.
+
+The request includes the chosen model, character description, mood, current message and up to three prior exchanges. Names, birthdays, desktop pixels, window titles, study history and usage timers are excluded unless you type them yourself. Providers may store messages. Replies are displayed as plain text. No commands are executed.
+
+**Local data** lives under ~/.config/luna-fox or the corresponding XDG_CONFIG_HOME directory. The profile-v2 file holds your name, optional birthday and selection. The memory-0 through memory-4 files contain counters, mood meters, a timestamp and hourly study totals. Guest imports are copies named guest-*.png. Quit before removing these files to reset the relevant data. Chat event markers contain no message text. The Python lounge runs only while open.
+
+## Existing controls and Linux notes
 
 ## Bedtime and reliability in 1.4.1
 
 From 22:30 through 05:59 Nepal time, Luna rests instead of automatically roaming, following your mouse, starting tricks or sampling the screen. A trick already in progress can finish, and explicitly started games and study sessions retain priority. Bedtime reminders continue on their existing schedule. At 06:00, automatic movement resumes using your saved preferences. Manual Sleep remains separate. Starting a study session or a chase no longer erases your exploration setting.
 
-The installer includes the MIT and reserved-artwork notices. The release is built by GitHub Actions; the exact package tested there becomes the downloadable installer.
+The installer includes the MIT and reserved-artwork notices. The branch includes the Debian package tested by GitHub Actions.
 
 ## Explore in 1.4
 
@@ -26,17 +57,13 @@ Luna picks a new destination in a different horizontal and vertical third of the
 
 Luna prefers isolated heart silhouettes and flower-like shapes with several petals. She also investigates bright red and blue patches and avoids returning to the same spot immediately. She may confuse icons for flowers or miss small, low-contrast, multicoloured or photographic objects. Try a large red heart on a plain background. Playful or Balanced mode enables discovery reactions.
 
-### Release checks
-
-The laptop workflow runs on pushes and pull requests targeting this branch. It compiles a clean Rust executable, runs the unit tests, builds a Debian package and tests the extracted binary in a virtual X11 display. Publication requires a passing source-build job, a new version and a matching SHA-256 checksum. The published .deb is the same artifact produced and smoke-tested by CI, not a separately committed binary. Archived 1.2–1.4 installers remain unchanged. The test-only clock override is not compiled into the release.
-
 ## New in 1.3
 
 **Follow my mouse** switches from exploration to mouse pursuit. Luna moves in two dimensions and stops about 120 pixels from your pointer. Right-click → **Stay here** parks her. Clicking or dragging pauses pursuit for five seconds. Explore whole screen resumes two-dimensional travel. Study mode, sleep, fullscreen and low battery pause pursuit.
 
 **Tricks** includes spinning, dancing, bouncing, a gaze sweep and eating words from her own bubble. Luna never edits other apps or reads your clipboard. New installations start in Playful mode. Existing mode preferences are kept. Use Preferences to switch among Quiet, Balanced and Playful.
 
-**Reminders** includes Preview angry Luna, Mute scolding and Stop social timer. A 15-second reminder follows 30 continuous minutes on recognized Instagram, Facebook, YouTube, Reddit, X or TikTok tabs. Once per second Luna checks the active browser title in memory on Brave, Chromium, Chrome and Firefox. It resets outside matching tabs. A paused lecture can count, and custom titles can be missed. For a genuine lecture, choose **Reminders → YouTube lecture pass · 60 min**. Recognized YouTube titles are temporarily excluded from the continuous social streak; other recognized feeds still count. End the pass early from the same menu or let it expire. It does not verify content, persist on quit, or disable water, bedtime, or viewing reminders. It does not cancel a reminder already queued. No browsing data is written or sent. Speech uses eSpeak NG at system volume.
+**Reminders** includes Preview scrolling alert, Mute scolding and Stop social timer. A 15-second reminder follows 30 continuous minutes on recognized Instagram, Facebook, YouTube, Reddit, X or TikTok tabs. Once per second Luna checks the active browser title in memory on Brave, Chromium, Chrome and Firefox. It resets outside matching tabs. A paused lecture can count, and custom titles can be missed. For a genuine lecture, choose **Reminders → YouTube lecture pass · 60 min**. Recognized YouTube titles are temporarily excluded from the continuous social streak; other recognized feeds still count. End the pass early from the same menu or let it expire. It does not verify content, persist on quit, or disable water, bedtime, or viewing reminders. It does not cancel a reminder already queued. No browsing data is written or sent. Speech uses eSpeak NG at system volume.
 
 ### Optional Brave Reel helper
 
@@ -80,13 +107,11 @@ Right-click Luna to open the menu.
 
 Disable start at login and quit Luna, then run `sudo apt remove luna-fox`. User preferences remain in ~/.config/luna-fox. The optional login entry is ~/.config/autostart/luna-fox.desktop. If XDG_CONFIG_HOME is set, it replaces ~/.config.
 
-## Build
+## Build and verify
 
-On Mint 21/22 x86-64 install rustc (1.63 or newer), build-essential, dpkg-dev and the GTK 3 runtime. Run `bash build` for the binary and unit test or `bash package` for a Debian package in the parent directory. The build uses rustc directly and calls GTK 3, GDK, Cairo, GLib and X11 via C ABI. No Cargo downloads. Keep luna.png beside the executable. The autostart .desktop file targets /usr/lib/luna-fox/luna-fox.
+On Mint 21/22 x86-64 install rustc 1.63 or newer, build-essential, dpkg-dev, the GTK 3 and X11 runtimes, python3, python3-cairo, python3-gi and gir1.2-gtk-3.0. Run `bash build` or `bash package`. The latter writes a Debian package in the parent directory. The build renders Pipal, Tara and Kalo from cast.py. Keep the PNG files and lounge.py beside the executable. No Cargo or pip downloads are needed.
 
-## Test notes
-
-Built on Debian x86-64. Tested in Xvfb with xfwm4, including the right-click menu, chase, and study mode. Battery checks used simulated system files. The timer expiry test used a shortened interval in a separate test build. The reminder tests used a simulated VLC MPRIS session, a foreground X11 test window, scheduling unit tests and the live study preview. Linux Mint, Brave, a real media player and a physical battery were not tested.
+The linux-v2 workflow checks the Rust logic, exercises GTK in Xvfb, runs mock chat requests against loopback and checks the extracted desktop package. Only a push explicitly marked `[store-beta]` archives the tested installer on linux-v2. This workflow does not publish a stable release. Check real XFCE window decorations, power usage, speech output and your provider on your own machine. To return to the stable branch, quit Luna and install the previous trusted package using the package manager’s downgrade option.
 
 ## License
 

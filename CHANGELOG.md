@@ -1,3 +1,11 @@
+# Linux 2.0.0 beta 1
+
+- Four companions and an imported guest, with separate local journals, animations, mood-driven activities, friendship and focus routines.
+- Editable name and optional birthday. Updated spoken alerts, reminder cards and greetings.
+- X11 window play, adjustable size, sparkles, optional work-app reactions.
+- On-demand GTK lounge with local replies, optional voice and opt-in model connections. Session keys stay in memory.
+- Branch-specific verification and installer snapshot. Stable and Android builds are unchanged.
+
 ## Unreleased · desktop login reliability
 
 - Start at login stays off on a new installation. The menu recognizes `Hidden=true` in Luna's ordinary user autostart entry (including a disable from Xfce), instead of treating any existing file as enabled.

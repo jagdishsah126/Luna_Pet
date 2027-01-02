@@ -141,7 +141,8 @@ fn media_class(wm: &str) -> Option<&'static str> {
             .any(|v| v == *k)
     })
 }
-unsafe fn player(watch: bool) -> (Option<&'static str>, Option<SocialSite>) {
+unsafe fn player(watch: bool) -> (Option<&'static str>, Option<SocialSite>, Option<&'static str>) {
+    let mut hint = None;
     let mut social = None;
     let g = gdk_display_get_default();
     let d = gdk_x11_display_get_xdisplay(g);
@@ -174,6 +175,7 @@ unsafe fn player(watch: bool) -> (Option<&'static str>, Option<SocialSite>) {
             let class =
                 String::from_utf8_lossy(std::slice::from_raw_parts(buf as *mut u8, n as usize));
             result = media_class(&class);
+            hint = app_hint(&class);
             if watch
                 && ["brave", "firefox", "chromium", "google-chrome"]
                     .iter()
@@ -185,7 +187,7 @@ unsafe fn player(watch: bool) -> (Option<&'static str>, Option<SocialSite>) {
         XFree(buf as P);
     }
     gdk_x11_display_error_trap_pop_ignored(g);
-    (result, social)
+    (result, social, hint)
 }
 fn bus(args: &[&str]) -> Option<String> {
     let out = Command::new("/usr/bin/gdbus")
@@ -271,6 +273,7 @@ impl Schedule {
 struct Reminders {
     voice: bool,
     watch: bool,
+    hint: Option<&'static str>,
     social: u64,
     lecture_until: u64,
     win: P,
@@ -334,6 +337,7 @@ impl Reminders {
         Self {
             voice: true,
             watch: true,
+            hint: None,
             social: 0,
             lecture_until: 0,
             win,
@@ -369,7 +373,8 @@ impl Reminders {
         let s = self.from.elapsed().as_secs();
         let npt = nepal();
         if s != self.last || self.plan.slot.is_none() {
-            let (app, site) = player(self.watch);
+            let (app, site, hint) = player(self.watch);
+            self.hint=hint;
             let on_feed = social_active(site, self.lecture_until, s);
             let (seconds, fire) = streak(self.social, s.saturating_sub(self.last), on_feed);
             self.social = seconds;
@@ -482,6 +487,12 @@ extern "C" fn remind(_: P) -> i32 {
         let p = &mut *pet();
         p.refresh_circle();
         p.reminders.update(p.sheet, &p.life.name, p.circle.profile.who);
+        let available = !p.hidden && !p.sleep && p.life.chat && p.life.level>0 &&
+            p.life.focus.is_none() && p.life.game.is_none() && p.reminders.current.is_none() &&
+            !night(nepal()/60%1440) && p.life.power!=Power::Low;
+        if let Some(msg)=p.attention.observe(if available {p.reminders.hint} else {None},Instant::now()) {
+            p.life.say(p.win,msg,false);
+        }
     }
     1
 }

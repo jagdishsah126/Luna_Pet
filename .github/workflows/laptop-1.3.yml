@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install GTK and X11 build dependencies
@@ -24,9 +24,7 @@ jobs:
           set -euo pipefail
           test ! -e luna-fox
           bash package
-          if test -f ci/test_lounge.py; then
-            xvfb-run -a /usr/bin/python3 ci/test_lounge.py
-          fi
+          NO_AT_BRIDGE=1 xvfb-run -a /usr/bin/python3 ci/test_lounge.py
           node --check brave/session.js
           version=$(sed -n 's/^Version: //p' package)
           file="luna-fox_${version}_amd64.deb"
@@ -41,17 +39,46 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/pkg/usr/lib/luna-fox"
           xvfb-run -a bash "$GITHUB_WORKSPACE/ci/movement.sh"
-          if test -f "$GITHUB_WORKSPACE/ci/circle.sh"; then
-            xvfb-run -a bash "$GITHUB_WORKSPACE/ci/circle.sh"
-          fi
+          xvfb-run -a bash "$GITHUB_WORKSPACE/ci/circle.sh"
+          /usr/bin/python3 "$GITHUB_WORKSPACE/ci/preview.py"
+          cp companions.png "$RUNNER_TEMP/release/"
       - name: Check bedtime and morning in a separate clock-injected build
         run: |
           bash build --cfg luna_test_clock
           xvfb-run -a bash ci/nighttime.sh
       - name: Save the tested release package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: luna-linux-v2
           path: ${{ runner.temp }}/release/*
           if-no-files-found: error
           retention-days: 30
+
+  store-beta:
+    # Explicitly requested beta snapshots only. Never touch the stable release.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/linux-v2' && startsWith(github.event.head_commit.message, '[store-beta] ')
+    needs: source-build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: luna-linux-v2
+          path: preview
+      - name: Keep a verified snapshot in this branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd preview
+          sha256sum -c SHA256SUMS
+          version=$(sed -n 's/^Version: //p' ../package)
+          file="luna-fox_${version}_amd64.deb"
+          test "$(dpkg-deb -f "$file" Version)" = "$version"
+          printf '%s\n' "$GITHUB_SHA" > SOURCE
+          git add -- "$file" SHA256SUMS SOURCE companions.png
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive tested Linux beta $version from $GITHUB_SHA"
+          git push origin HEAD:refs/heads/linux-v2

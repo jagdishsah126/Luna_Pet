@@ -88,3 +88,104 @@ fn screen_edges() {
     assert!(scene_target(39,a,a,0.).is_none());
     assert_eq!(scene_target(41,r,a,1.),Some((-1280,20)));
 }
+
+// React to broad application types only. Class strings never enter chat.
+fn app_hint(class: &str) -> Option<&'static str> {
+    let lower = class.to_ascii_lowercase();
+    let is = |options: &[&str]| lower.split(|c:char| !c.is_ascii_alphanumeric()).any(|x| options.contains(&x));
+    if is(&["code","codium","pycharm","geany","kate","sublime"]) {
+        Some("Tiny test first, {name}? I'll watch the bugs.")
+    } else if is(&["terminal","xterm","konsole","alacritty","kitty"]) {
+        Some("A blinking cursor. My favourite toy.")
+    } else if is(&["libreoffice","evince","atril","okular","xreader"]) {
+        Some("I'll keep the page warm while you read.")
+    } else if is(&["rhythmbox","spotify","audacious","clementine"]) {
+        Some("Room for a little dance?")
+    } else { None }
+}
+struct Attention {
+    enabled: bool,
+    hint: Option<&'static str>,
+    since: Instant,
+    next: Instant,
+    shown: bool,
+}
+impl Attention {
+    fn new() -> Self {
+        Self { enabled:false,hint:None,since:Instant::now(),next:Instant::now(),shown:false }
+    }
+    fn observe(&mut self, hint:Option<&'static str>, now:Instant) -> Option<&'static str> {
+        if !self.enabled || self.hint!=hint {
+            self.hint=if self.enabled {hint} else {None};
+            self.shown=false;
+            self.since=now;
+        }
+        if self.enabled && !self.shown && self.hint.is_some() && now>=self.next &&
+            now.duration_since(self.since).as_secs()>=15 {
+            self.shown=true;
+            self.next=now+Duration::from_secs(300);
+            return self.hint;
+        }
+        None
+    }
+}
+#[test]
+fn app_limits() {
+    let mut a = Attention::new();
+    let t=Instant::now();
+    let h=app_hint("Code\0code");
+    assert!(h.is_some());
+    assert_eq!(app_hint("decoder"),None);
+    assert_eq!(a.observe(h,t),None);
+    a.enabled=true;
+    assert_eq!(a.observe(h,t),None);
+    assert_eq!(a.observe(h,t+Duration::from_secs(14)),None);
+    assert_eq!(a.observe(h,t+Duration::from_secs(15)),h);
+    assert_eq!(a.observe(h,t+Duration::from_secs(350)),None);
+}
+
+extern "C" {
+    fn cairo_set_source_rgba(cr:P,r:f64,g:f64,b:f64,a:f64);
+    fn cairo_move_to(cr:P,x:f64,y:f64);
+    fn cairo_line_to(cr:P,x:f64,y:f64);
+    fn cairo_close_path(cr:P);
+    fn cairo_fill(cr:P);
+}
+struct Look { size: usize, charm: usize }
+impl Look {
+    unsafe fn render(&self, s:P, frame:usize) -> P {
+        if self.size==0 && self.charm==0 { return s; }
+        let scale = [1.,0.8,0.6][self.size];
+        let out=cairo_image_surface_create(0,W,H);
+        let cr=cairo_create(out);
+        cairo_translate(cr,W as f64*(1.-scale)/2.,H as f64*(1.-scale));
+        cairo_scale(cr,scale,scale);
+        cairo_set_source_surface(cr,s,0.,0.);
+        cairo_paint(cr);
+        if self.charm!=0 {
+            let tint=match self.charm {
+                1 if (7..19).contains(&hour()) => (1.,0.79,0.26),
+                1 => (0.62,0.71,1.),
+                2 => (1.,0.54,0.67),
+                _ => (0.44,0.95,0.77),
+            };
+            for (x,y,r) in [(120.,25.,10.),(132.,43.,5.),(104.,16.,4.)] {
+                for pad in [1.8,0.] {
+                    for i in 0..8 {
+                        let a=i as f64*std::f64::consts::FRAC_PI_4;
+                        let d=r*(if i%2==0 {1.} else {0.38})+pad;
+                        let py=y+2.*(frame as f64).sin()+d*a.cos();
+                        if i==0 { cairo_move_to(cr,x,py); } else { cairo_line_to(cr,x+d*a.sin(),py); }
+                    }
+                    cairo_close_path(cr);
+                    if pad>0. { cairo_set_source_rgba(cr,0.21,0.14,0.28,0.92); }
+                    else { cairo_set_source_rgba(cr,tint.0,tint.1,tint.2,1.); }
+                    cairo_fill(cr);
+                }
+            }
+        }
+        cairo_destroy(cr);
+        cairo_surface_destroy(s);
+        out
+    }
+}
