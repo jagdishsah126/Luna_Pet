@@ -2,6 +2,22 @@
 
 [Stable Android 1.2.4 APK](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.4.apk) · [Stable APK checksums](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
 
+## Stable Android 1.2.4
+
+### Installing the signed APK (Android 8+ / Play Protect)
+
+1. Download `Luna-Fox-Android-1.2.4.apk` only from this repository's official stable release or archive. Verify the SHA-256 before opening it:
+   ```sh
+   sha256sum Luna-Fox-Android-1.2.4.apk
+   # Expected: 2a11bd614bad9ccf96c184147514567c28712a731e2359e4511f800919fb211b
+   ```
+2. Open the APK from Downloads. If prompted to allow installation from this source, enable **Allow from this source** only for the browser/file manager being used, then return to the installer.
+3. Keep Google Play Protect enabled. If asked, allow its scan to finish; if it flags the APK as harmful or blocks installation, stop rather than disabling protection. A sideload warning is not a safety guarantee.
+4. Install as an update to Luna Play if offered. Do not uninstall an existing stable app to overcome a signature mismatch. Revoke the temporary install-from-this-source permission after installation.
+5. Open Luna Play. Garden works without extra permissions; for the overlay, go to Home → Start floating Luna, grant display-over-other-apps permission, return and tap Start again.
+
+Menu labels may vary by Android version and manufacturer.
+
 ## New in 2.0 beta (Android 8+)
 
 Luna remains the default. Open **Friends** to switch between six built-in companions: Luna (fox), Pipal (red panda), Tara (moon rabbit), Kalo (cat), Alya (original silver-haired chibi interpretation with occasional Russian phrases), and Mahiru Shiina (original golden-haired chibi interpretation with gentle replies). The latter two are unofficial fan interpretations of the requested fictional characters, not assets from their shows or recordings of their actors. New art is rendered with Android Canvas, animating the existing pose IDs; no sprite downloads or heavy graphics framework.
@@ -11,6 +27,12 @@ Luna remains the default. Open **Friends** to switch between six built-in compan
 - Import up to 12 named PNG/JPEG portrait guests (8 MB, 4096 pixels per side maximum). Each receives its own local portrait, counters and memory. Portraits are scaled locally and bob/flip as a unit, not a full sprite animation. Removed portraits no longer appear; their historical counters remain local. No outside art is copied into the source.
 - **Friends → Chat** starts with offline keyword replies. Optional OpenAI, Gemini-compatible, Anthropic and custom HTTPS Chat Completions connections support a user-supplied model ID and key. Other protocols need a compatible gateway. Local HTTP/Ollama endpoints are not enabled on mobile. Select a trusted endpoint first; every remote Send confirms the host. The app sends the typed message, character description and mood, plus up to three previous exchanges, but no device activity, birthday, name, screen contents or app history. API keys never enter preferences or the repository, and are cleared when switching providers/endpoints or leaving the foreground chat. Changing a key or model clears prior exchanges. Remote requests use bounded output, response size, connect/read and wall-clock timeouts, cancellation and offline fallback. Fees and provider retention may apply. Optional read-aloud uses an available installed offline English device voice; it does not imitate an actor's voice.
 - Android 2.0 adds INTERNET permission for the explicit optional chat path only. HTTPS is required, redirects rejected, and cleartext disabled. The overlay and local reminders never contact a model, and no tracking or background chat is added.
+
+### Quiet companion guardrails
+
+- Keep the 22:30 Nepal bedtime, quiet hours and no lock-screen alerts. Preserve existing unlocked-screen reminder cadence; no new nagging, guilt, streak pressure, chat notifications, or automatic conversation prompts.
+- Chat is optional, user-initiated and brief. It must never postpone water, the 25-minute focus timer, bedtime, or a screen break. Encouraging someone to put the phone down is a successful outcome.
+- No chat or friendship feature may punish absence, demand attention, or turn rest into a failed task. Preserve the ability to leave, mute, and stop the overlay.
 
 ### Safe installation during beta
 
@@ -40,7 +62,7 @@ Android 13 is within the supported API range. This phone has not been tested dir
 5. Reel gestures are optional. Leave them off if Android restricts the service. The other features work independently.
 
 
-Personal offline Kotlin build for Android 8.0 or newer. The APK is self-signed. Open it on your phone and follow the installer. If Android requires approval for the installer app, allow only that app for this install and turn that permission back off afterward. Do not bypass device administrator or malware warnings.
+Personal offline Kotlin build for Android 8.0 or newer. For the owner-signed stable APK, follow the installation steps above. Do not bypass device administrator or malware warnings.
 
 Open Luna Play → Home → Start floating Luna. Allow display over other apps for Luna Play, return and tap Start again. Notification access is not needed. Allow notifications to see the BS date and greeting. Expand the notification for a Himalayan scene that changes at 05:00, 12:00, 17:00 and 20:00 Nepal time. Toggle the date in Settings. Tap the notification and choose Home → Stop floating Luna. Settings → Keep notification when Luna rests keeps the card available without the overlay and restores it after a swipe on devices that allow dismissal. Expand the card and use Compact or Show scene to save the layout. Android controls actual expansion and may delay scheduled updates while idle. Drag to move, tap to wave, double-tap to jump, hold for settings. Walking, boot start and automatic tracking are optional. Stop also clears boot start. Android or phone power settings may stop the service or hide overlays, particularly on sensitive screens.
 
