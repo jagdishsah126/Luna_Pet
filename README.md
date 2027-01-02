@@ -39,6 +39,10 @@ Alya and Mahiru are optional named slots, not bundled artwork. Select one in **C
 - **Companions** shows energy, joy, curiosity, boredom, friendship and activity counts. Each companion remembers completed focus sessions by starting hour. Finish two sessions in the same local clock hour to learn a study habit. The 22:30 bedtime still uses Nepal time.
 - Pats contribute up to 12 friendship points, snacks up to 8, completed games up to 20, study up to 80, and chat interactions up to 10. The total stops at 100. These are local rules. Mood affects spontaneous actions as well as conversation.
 
+## Quiet companion guardrails
+
+Keep the 22:30 Nepal bedtime, quiet mode and local water, focus and screen-break habits. Chat is optional, user-initiated and brief; never make absence a loss, guilt the owner, or add engagement reminders. No new unsolicited chat or noise. Leaving the lounge or walking away is a successful outcome.
+
 ## Chat and voice
 
 **Chat** starts with short offline keyword replies. Try “How are you?” or “Help me study”. Enable **Read replies aloud** for optional eSpeak NG speech. The spoken part is limited to 600 characters. Voice input is not recorded.
