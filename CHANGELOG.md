@@ -1,3 +1,10 @@
+# Linux 2.0.0 beta 2
+
+- Optional, independent Alya and Mahiru slots for privately imported PNGs; guest slot and existing journal IDs stay unchanged.
+- Separate greetings, offline replies, friendship, moods, study history and live sprite replacement.
+- Private artwork is not included in source or installers; import a portrait or an 88-frame animation sheet locally.
+- Regression tests cover both slots, missing artwork, selection, local chat and distinct journals.
+
 # Linux 2.0.0 beta 1
 
 - Four companions and an imported guest, with separate local journals, animations, mood-driven activities, friendship and focus routines.

@@ -46,6 +46,18 @@ class Transport(unittest.TestCase):
         self.assertEqual(ui.profile_bytes("  मोहन & A \n","02-29",1,"").decode().splitlines()[0],"मोहन & A")
         self.assertEqual(ui.profile_bytes(" ","",1,"").decode().splitlines()[0],"friend")
 
+    def test_private_companions(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root)
+            for i in (5, 6):
+                (folder / "profile-v2").write_bytes(ui.profile_bytes("Jagdish", "", i, ""))
+                self.assertEqual(ui.read_profile(folder)[2], i)
+                stats, mood = ui.memory(folder, i)
+                for message in ("study", "hungry", "hello", "mood"):
+                    self.assertTrue(ui.offline(i, "Jagdish", message, stats, mood))
+            self.assertNotEqual(ui.offline(5, "Jagdish", "study", stats, mood),
+                                ui.offline(6, "Jagdish", "study", stats, mood))
+
     def test_protocols(self):
         with HTTPServer(("127.0.0.1",0),Replies) as server:
             server.received=[]
@@ -92,6 +104,24 @@ class Desktop(unittest.TestCase):
             win.selector.set_active(4)
             win.save()
             self.assertTrue((folder/f"guest-{win.guest}.png").exists())
+            for i in (5, 6):
+                win.selector.set_active(i)
+                self.assertIn("Private character", win.note.get_text())
+                win.save()
+                self.assertIn("Import your own PNG", win.note.get_text())
+                self.assertEqual(ui.read_profile(folder)[2], i - 1)
+                win.private_pending[i] = ui.portrait(Path(__file__).resolve().parents[1]/"icon.png")
+                win.preview()
+                self.assertIsNotNone(win.icon.get_pixbuf())
+                win.save()
+                self.assertTrue((folder/ui.PRIVATE_ASSETS[i]).exists())
+                self.assertEqual(ui.read_profile(folder)[2], i)
+                win.message.set_text("study")
+                win.send()
+                self.assertTrue((folder/f"chat-{i}").exists())
+                self.assertEqual(win.status.get_text(),"Offline reply")
+            self.assertTrue((folder/ui.PRIVATE_ASSETS[5]).exists())
+            self.assertTrue((folder/ui.PRIVATE_ASSETS[6]).exists())
             win.provider.set_active(1)
             win.key.set_text("dummy-api-key")
             win.model.set_text("fake")

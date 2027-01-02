@@ -10,7 +10,10 @@ echo '400 400 0 0 0 0 0 0 0 0 0' > "$dir/settings"
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$XDG_CONFIG_HOME"' EXIT
 id=$(timeout 12 xdotool search --sync --onlyvisible --name '^Luna Fox$' | head -1)
-for n in 1 2 3 0; do
+# Test optional private slots with locally created copies of existing artwork.
+cp Pipal.png "$dir/private-alya.png"
+cp Tara.png "$dir/private-mahiru.png"
+for n in 1 2 3 5 6 0; do
   printf 'सागर & <A>\n02-29\n%s\n\n' "$n" > "$dir/pending"
   mv "$dir/pending" "$dir/profile-v2"
   touch "$dir/chat-$n"
@@ -21,7 +24,7 @@ for n in 1 2 3 0; do
   test "$(awk '{print $6}' "$dir/memory-$n")" = 1
   kill -0 "$pid"
 done
-echo 'Four independent journals after live companion changes'
+echo 'Six independent journals after live companion changes'
 xdotool mousemove --window "$id" 72 78 click 3
 sleep .5
 xdotool key Home Return

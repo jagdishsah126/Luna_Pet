@@ -23,7 +23,10 @@ CAST = [
     ("Tara", "Moon rabbit", "Patient reader. Offers one quiet step at a time."),
     ("Kalo", "Midnight cat", "Dry humour, short replies and a soft spot for night owls."),
     ("Guest", "Your portrait", "A warm friend who celebrates small victories."),
+    ("Alya", "Private anime companion", "Reserved, witty and competitive; quietly encouraging when you study."),
+    ("Mahiru", "Private anime companion", "Warm, considerate and practical; encourages a healthy routine and steady progress."),
 ]
+PRIVATE_ASSETS = {5: "private-alya.png", 6: "private-mahiru.png"}
 PRESETS = {
     "Offline": "",
     "OpenAI": "https://api.openai.com/v1/chat/completions",
@@ -44,7 +47,7 @@ def read_profile(folder):
     try:
         values = (folder / "profile-v2").read_text().splitlines()
         name, date, who, guest = (values + [""] * 4)[:4]
-        return name, date, int(who) if who in list("01234") else 0, guest if re.fullmatch("[0-9a-f]{16}", guest) else ""
+        return name, date, int(who) if who in list("0123456") else 0, guest if re.fullmatch("[0-9a-f]{16}", guest) else ""
     except (OSError, UnicodeError):
         return "Jagdish", "", 0, ""
 
@@ -153,17 +156,21 @@ def offline(who, name, text, stats, mood):
                 "Race me! Write down three facts before your tea cools.",
                 "Close your notes. What can you explain in your own words?",
                 "I can sit on your notes, or you can read them. Your move.",
-                "Let's give one page five quiet minutes."][who]
+                "Let's give one page five quiet minutes.",
+                f"Come on, {name}. One problem first. I know you can solve it.",
+                f"Let's take it one step at a time, {name}. An honest effort is enough."][who]
     if any(word in lower for word in ("mood", "how are", "friend", "bond")):
         return f"I'm feeling {mood.lower()}. Our friendship is at {stats[35]}/100."
     if any(word in lower for word in ("tired", "sad", "stress", "lonely")):
         return f"Let's rest here a moment, {name}. You can take one small step when you're ready."
     if any(word in lower for word in ("snack", "eat", "hungry")):
-        return ["Berries by the lake?", "Momo, please!", "A crunchy carrot!", "Fish. Obviously.", "Tea?"][who]
+        return ["Berries by the lake?", "Momo, please!", "A crunchy carrot!", "Fish. Obviously.", "Tea?", "Tea and a small snack?", "Let us have a little snack together."][who]
     return [f"Hi {name}. Today feels like a walk by Phewa Lake.",
             f"{name}! Let's chase a spark of red across the hills.",
             f"There's room for two under this moon, {name}.",
-            f"I was keeping your chair warm, {name}.", f"Good to see you, {name}."][who]
+            f"I was keeping your chair warm, {name}.", f"Good to see you, {name}.",
+            f"Hmph. You finally came back, {name}. Ready to focus?",
+            f"Welcome back, {name}. How was your day?"][who]
 
 
 def label(text="", style=None):
@@ -226,6 +233,7 @@ class Lounge(Gtk.Window):
         self.history = []
         self.busy = False
         self.pending = None
+        self.private_pending = {}
         page = self.page("Companions")
         self.selector = Gtk.ComboBoxText()
         for name, species, _ in CAST:
@@ -303,6 +311,8 @@ class Lounge(Gtk.Window):
 
     def refresh(self):
         i = self.selector.get_active()
+        if not 0 <= i < len(CAST):
+            return True
         stats, mood = memory(self.folder, i)
         self.heading.set_text(f"{CAST[i][0]}  •  {mood}")
         for bar, value in zip(self.bars, [stats[35]]+stats[6:10]):
@@ -319,18 +329,23 @@ class Lounge(Gtk.Window):
 
     def preview(self, *_):
         i = self.selector.get_active()
+        if not 0 <= i < len(CAST):
+            return
         self.traits.set_text(CAST[i][2])
         self.traits.set_max_width_chars(30)
         if i == 4:
             path = self.folder / f"guest-{self.guest}.png"
+        elif i in PRIVATE_ASSETS:
+            path = self.folder / PRIVATE_ASSETS[i]
         else:
             path = Path(__file__).with_name(("luna" if not i else CAST[i][0])+".png")
         self.icon.clear()
         try:
-            if i==4 and self.pending:
+            pending = self.pending if i == 4 else self.private_pending.get(i)
+            if pending:
                 loader = GdkPixbuf.PixbufLoader.new_with_type("png")
                 loader.set_size(704, 1056)
-                loader.write(self.pending)
+                loader.write(pending)
                 loader.close()
                 pic = loader.get_pixbuf()
             else:
@@ -338,7 +353,10 @@ class Lounge(Gtk.Window):
             self.icon.set_from_pixbuf(pic.new_subpixbuf(0,0,88,96))
         except GLib.Error:
             self.icon.set_from_icon_name("image-missing", Gtk.IconSize.DIALOG)
-        self.note.set_text("Changes apply after Save. Active study and chase sessions finish first.")
+        if i in PRIVATE_ASSETS and not path.is_file() and i not in self.private_pending:
+            self.note.set_text("Private character: select Import PNG to add your own artwork, then Save & switch.")
+        else:
+            self.note.set_text("Changes apply after Save. Active study and chase sessions finish first.")
         self.refresh()
 
     def import_png(self, *_):
@@ -347,8 +365,13 @@ class Lounge(Gtk.Window):
         dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Import", Gtk.ResponseType.OK)
         try:
             if dialog.run() == Gtk.ResponseType.OK:
-                self.pending = portrait(dialog.get_filename())
-                self.selector.set_active(4)
+                data = portrait(dialog.get_filename())
+                i = self.selector.get_active()
+                if i in PRIVATE_ASSETS:
+                    self.private_pending[i] = data
+                else:
+                    self.pending = data
+                    self.selector.set_active(4)
                 self.preview()
         except (ValueError, GLib.Error, OSError, TypeError):
             self.note.set_text("Choose a visible PNG, at most 4096 pixels per side.")
@@ -357,6 +380,11 @@ class Lounge(Gtk.Window):
 
     def save(self, *_):
         i = self.selector.get_active()
+        if not 0 <= i < len(CAST):
+            return
+        if i in PRIVATE_ASSETS and i not in self.private_pending and not (self.folder / PRIVATE_ASSETS[i]).is_file():
+            self.note.set_text("Import your own PNG for this private character first.")
+            return
         token = secrets.token_hex(8) if i==4 and self.pending else self.guest
         if i == 4 and not token:
             self.note.set_text("Import your own PNG first.")
@@ -365,6 +393,8 @@ class Lounge(Gtk.Window):
             data = profile_bytes(self.nickname.get_text(),self.birthday.get_text().strip(),i,token)
             if i==4 and self.pending:
                 atomic(self.folder / f"guest-{token}.png", self.pending)
+            elif i in PRIVATE_ASSETS and i in self.private_pending:
+                atomic(self.folder / PRIVATE_ASSETS[i], self.private_pending[i])
             atomic(self.folder / "profile-v2",data)
         except ValueError:
             self.note.set_text("Use a valid MM-DD birthday or leave it empty.")
@@ -376,6 +406,7 @@ class Lounge(Gtk.Window):
         self.nickname.set_text(self.name)
         if i==4:
             self.pending = None
+        self.private_pending.pop(i, None)
         self.message.set_text("")
         self.clear()
         self.note.set_text(f"Happy birthday, {self.name}!" if date==datetime.date.today().strftime("%m-%d")

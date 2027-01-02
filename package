@@ -16,7 +16,7 @@ mkdir -p "$d/DEBIAN" "$d/usr/bin"
 ln -s ../lib/luna-fox/luna-fox "$d/usr/bin/luna-fox"
 cat >"$d/DEBIAN/control" <<END
 Package: luna-fox
-Version: 2.0.0~beta1
+Version: 2.0.0~beta2
 Architecture: amd64
 Section: games
 Priority: optional

@@ -1,14 +1,16 @@
 # Luna Fox 2.0 · Linux beta
 
-A desktop companion for Linux Mint XFCE on X11, with four local characters, a guest portrait and optional model chat. Luna works offline on first launch. Only the chat panel can contact a model.
+A desktop companion for Linux Mint XFCE on X11, with four bundled characters, a guest portrait, two optional private anime companions and optional model chat. Luna works offline on first launch. Only the chat panel can contact a model.
 
 ![Luna the fox, Pipal the red panda, Tara the rabbit and Kalo the cat](preview/companions.png)
 
-[Download the amd64 beta](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta1_amd64.deb) · [Checksum](preview/SHA256SUMS) · [Tested source commit](preview/SOURCE) · [Stable Linux branch](https://github.com/jagdishsah126/Luna_Pet/tree/laptop)
+[Download the archived amd64 beta](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2/preview) · [Checksum](preview/SHA256SUMS) · [Tested source commit](preview/SOURCE) · [Stable Linux branch](https://github.com/jagdishsah126/Luna_Pet/tree/laptop)
 
 Quit any running Luna first. This beta upgrades the existing luna-fox package in place and reads your previous settings. Open the downloaded file in Mint's package installer or run this from Downloads.
 
-    sudo apt install ./luna-fox_2.0.0~beta1_amd64.deb
+    sudo apt install ./luna-fox_2.0.0~beta2_amd64.deb
+
+The archive is updated after CI passes. Private Alya and Mahiru slots require beta 2 or later; beta 1 remains available.
 
 Launch **Luna Fox** from the applications menu and right-click the pet. Choose **Companions · profile & chat…**. Enter your preferred name in place of Jagdish, choose a companion, then press **Save & switch**. A blank name becomes “friend”. Changes apply within a few seconds. Switching waits until a study session or chase ends. Birthdays are optional and use MM-DD on the computer's local date.
 
@@ -22,6 +24,10 @@ Launch **Luna Fox** from the applications menu and right-click the pet. Choose *
 | Kalo | Looking around and spinning | A dry-witted midnight cat |
 
 Use **Import PNG** for one guest slot. Choose your own visible portrait up to 4096 pixels per side or a 1152 × 1716 sprite sheet with eight columns and eleven rows of 144 × 156 frames. Use a transparent background. Portraits bob and flip as a unit. Full sheets use idle, two walking directions, wave, jump, droop, ask, think, inspect and two rows of pointer gaze. Every cell needs visible pixels. A replacement guest shares the guest journal.
+
+### Private anime companions
+
+Alya and Mahiru are optional named slots, not bundled artwork. Select one in **Companions**, then choose **Import PNG…** and import your own transparent portrait or animation sheet (1152 × 1716 PNG). Press **Save & switch**. Repeat for the other character. Each has separate friendship, mood, local chat replies and study records (memory-5 and memory-6). Replacing a local sheet keeps its journal. An ordinary portrait only bobs and flips; an animated sheet provides distinct poses. The app does not download or redistribute artwork. Use artwork you have permission to use and keep private assets out of public repositories. The guest slot and all existing companions remain unchanged.
 
 - **Appearance** picks a size and an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00.
 - **Tricks** can perch above a window or peek beside it for 16 seconds. First select a non-maximized window with room around it. The pet follows that window until focus changes. Climb uses a screen edge. Click the pet to stop. These actions pause for low power, bedtime or study.
@@ -39,7 +45,7 @@ The key is masked and kept in memory only for this lounge session. Changing the 
 
 The request includes the chosen model, character description, mood, current message and up to three prior exchanges. Names, birthdays, desktop pixels, window titles, study history and usage timers are excluded unless you type them yourself. Providers may store messages. Replies are displayed as plain text. No commands are executed.
 
-**Local data** lives under ~/.config/luna-fox or the corresponding XDG_CONFIG_HOME directory. The profile-v2 file holds your name, optional birthday and selection. The memory-0 through memory-4 files contain counters, mood meters, a timestamp and hourly study totals. Guest imports are copies named guest-*.png. Quit before removing these files to reset the relevant data. Chat event markers contain no message text. The Python lounge runs only while open.
+**Local data** lives under ~/.config/luna-fox or the corresponding XDG_CONFIG_HOME directory. The profile-v2 file holds your name, optional birthday and selection. The memory-0 through memory-6 files contain counters, mood meters, a timestamp and hourly study totals. Guest imports are copies named guest-*.png. Optional private imports are private-alya.png and private-mahiru.png in the same local directory; neither is included in the installer. Quit before removing these files to reset the relevant data. Chat event markers contain no message text. The Python lounge runs only while open.
 
 ## Existing controls and Linux notes
 

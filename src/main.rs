@@ -797,6 +797,9 @@ fn main() {
             sheet=load_cast(&circle.path(&circle.profile));
         }
         if sheet.is_null() { panic!("Cannot load luna.png"); }
+        if circle.profile.who >= 5 {
+            circle.asset_changed = fs::metadata(circle.path(&circle.profile)).and_then(|m| m.modified()).ok();
+        }
         circle.save();
         let w = gtk_window_new(0);
         gtk_window_set_title(w, c("Luna Fox").as_ptr());

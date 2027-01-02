@@ -2,20 +2,23 @@
 use std::os::unix::fs::OpenOptionsExt;
 use std::io::Write;
 
-const CAST: [&str; 5] = ["Luna", "Pipal", "Tara", "Kalo", "Guest"];
-const HELLO: [&str; 5] = [
+const CAST: [&str; 7] = ["Luna", "Pipal", "Tara", "Kalo", "Guest", "Alya", "Mahiru"];
+const HELLO: [&str; 7] = [
     "A walk by the lake, {name}?", "Momo patrol reporting for duty!",
     "One page at a time, {name}.", "I saved the sunny spot for you.", "Hello, {name}!",
+    "You are here, {name}. Ready to get something done?", "Welcome back, {name}. Take your time.",
 ];
-const PETTED: [&str; 5] = [
+const PETTED: [&str; 7] = [
     "More ear scratches, please!", "That tickles my whiskers!",
     "Soft as moonlight.", "Fine. One more scratch.", "Thank you, {name}!",
+    "Hmph... That was nice, actually.", "Thank you. You are very kind, {name}.",
 ];
-const SNACK: [&str; 5] = [
+const SNACK: [&str; 7] = [
     "A berry from the hills!", "A momo! My favourite.", "A little carrot, please.",
     "I shall inspect this offering.", "Snack time! Thank you.",
+    "A little tea would be lovely.", "Let us have a proper little break.",
 ];
-const HOBBIES: [&[usize]; 5] = [&[3,2,1,4], &[4,3,4,2], &[5,2,5,4], &[5,1,3,5], &[2,1,4,5]];
+const HOBBIES: [&[usize]; 7] = [&[3,2,1,4], &[4,3,4,2], &[5,2,5,4], &[5,1,3,5], &[2,1,4,5], &[5,2,4,5], &[5,2,5,3]];
 
 #[derive(PartialEq, Clone, Debug)]
 struct Profile {
@@ -111,6 +114,7 @@ struct Circle {
     start_hour: usize,
     seen_hour: i32,
     scene: Option<Scene>,
+    asset_changed: Option<SystemTime>,
 }
 impl Circle {
     fn new(dir: &std::path::Path) -> Self {
@@ -118,7 +122,7 @@ impl Circle {
         let profile = Profile::parse(&fs::read_to_string(dir.join("profile-v2")).unwrap_or_default());
         let journal = Journal::read(&dir.join(format!("memory-{}", profile.who)));
         Self { folder: dir.to_owned(), profile, journal, next: now, drift: now + Duration::from_secs(120),
-            last_pat: None, lounge: None, start_hour: 0, seen_hour: -1, scene: None }
+            last_pat: None, lounge: None, start_hour: 0, seen_hour: -1, scene: None, asset_changed: None }
     }
     fn save(&self) {
         self.journal.write(&self.folder.join(format!("memory-{}", self.profile.who)));
@@ -143,6 +147,9 @@ impl Circle {
     }
     fn path(&self, profile: &Profile) -> PathBuf {
         if profile.who == 4 { return self.folder.join(format!("guest-{}.png",profile.guest)); }
+        if profile.who >= 5 {
+            return self.folder.join(if profile.who == 5 {"private-alya.png"} else {"private-mahiru.png"});
+        }
         let stem = if profile.who == 0 { "luna" } else { CAST[profile.who] };
         env::current_exe().unwrap().with_file_name(format!("{}.png", stem))
     }
@@ -178,8 +185,12 @@ impl Pet {
         let dir = self.circle.folder.clone();
         if let Ok(raw) = fs::read_to_string(dir.join("profile-v2")) {
             let profile = Profile::parse(&raw);
-            if profile != self.circle.profile || self.life.name != profile.name {
-                let changed = profile.who != self.circle.profile.who ||
+            let asset_changed = if profile.who >= 5 {
+                fs::metadata(self.circle.path(&profile)).and_then(|m| m.modified()).ok()
+            } else { None };
+            let replacement = profile.who >= 5 && asset_changed.is_some() && asset_changed != self.circle.asset_changed;
+            if profile != self.circle.profile || self.life.name != profile.name || replacement {
+                let changed = replacement || profile.who != self.circle.profile.who ||
                     (profile.who==4 && profile.guest != self.circle.profile.guest);
                 if changed && (self.life.focus.is_some() || self.life.game.is_some()) {
                     self.life.name = profile.name;
@@ -196,10 +207,13 @@ impl Pet {
                         self.sheet = sheet;
                         self.frame = 999;
                         display(self, 0);
-                        self.circle.journal = Journal::read(&dir.join(format!("memory-{}",profile.who)));
-                        self.circle.last_pat = None;
-                        self.life.snacks = 0;
-                        self.life.visits = 0;
+                        if profile.who != self.circle.profile.who {
+                            self.circle.journal = Journal::read(&dir.join(format!("memory-{}",profile.who)));
+                            self.circle.last_pat = None;
+                            self.life.snacks = 0;
+                            self.life.visits = 0;
+                        }
+                        self.circle.asset_changed = asset_changed;
                     }
                     self.life.name = profile.name.clone();
                     self.circle.profile = profile;
@@ -257,4 +271,6 @@ fn personality_persists_and_caps() {
     assert_eq!(profile.who,2);
     assert_eq!(profile.guest,"");
     assert_eq!(Profile::parse(" \n\n88").who,0);
+    assert_eq!(Profile::parse("Jagdish\n\n5\n").who,5);
+    assert_eq!(Profile::parse("Jagdish\n\n6\n").who,6);
 }
