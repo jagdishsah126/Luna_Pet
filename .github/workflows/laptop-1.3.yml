@@ -40,6 +40,7 @@ jobs:
           cd "$RUNNER_TEMP/pkg/usr/lib/luna-fox"
           xvfb-run -a bash "$GITHUB_WORKSPACE/ci/movement.sh"
           xvfb-run -a bash "$GITHUB_WORKSPACE/ci/circle.sh"
+          xvfb-run -a bash "$GITHUB_WORKSPACE/ci/appearance.sh"
           /usr/bin/python3 "$GITHUB_WORKSPACE/ci/preview.py"
           cp companions.png "$RUNNER_TEMP/release/"
       - name: Check bedtime and morning in a separate clock-injected build

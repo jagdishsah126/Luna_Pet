@@ -17,6 +17,12 @@ enum Find {
     Walk,
 }
 type Goal = (i32, i32, Find);
+const SPEED_PCTS: [i32; 6] = [50,75,100,125,150,200];
+fn speed_from_settings(s: &[i32]) -> i32 {
+    s.get(14).copied().filter(|p| SPEED_PCTS.contains(p)).unwrap_or(
+        if s.get(10)==Some(&1) {150} else {100}
+    )
+}
 struct Explorer {
     seed: u64,
     goal: Option<Goal>,
@@ -25,7 +31,7 @@ struct Explorer {
     zone: usize,
     previous: Option<(i32, i32)>,
     next_scan: Instant,
-    fast: bool,
+    speed_pct: i32,
 }
 impl Explorer {
     fn new(s: &[i32]) -> Self {
@@ -42,9 +48,10 @@ impl Explorer {
             zone: 9,
             previous: None,
             next_scan: now,
-            fast: s.get(10) == Some(&1),
+            speed_pct: speed_from_settings(s),
         }
     }
+    fn speed_factor(&self) -> f64 { self.speed_pct as f64 / 100. }
     fn roll(&mut self, n: usize) -> usize {
         let mut a = self.seed;
         a ^= a << 13;
@@ -54,14 +61,14 @@ impl Explorer {
         a as usize % n
     }
     // Pick a different third of the screen on both axes for each outing.
-    fn random(&mut self, r: Rect) -> Goal {
+    fn random(&mut self, r: Rect, (w,h):(i32,i32)) -> Goal {
         let mut z = self.roll(9);
         while self.zone < 9 && (z % 3 == self.zone % 3 || z / 3 == self.zone / 3) {
             z = self.roll(9)
         }
         self.zone = z;
-        let x = (r.w - W).max(0);
-        let y = (r.h - H).max(0);
+        let x = (r.w - w).max(0);
+        let y = (r.h - h).max(0);
         (
             r.x + x * ((z % 3) * 100 + self.roll(100)) as i32 / 299,
             r.y + y * ((z / 3) * 100 + self.roll(100)) as i32 / 299,
@@ -185,7 +192,7 @@ fn objects(mut mask: Vec<u8>, w: usize, h: usize) -> Vec<Goal> {
     }
     hits
 }
-unsafe fn sample(r: Rect, x: i32, y: i32) -> Vec<Goal> {
+unsafe fn sample(r: Rect, x: i32, y: i32, (width,height):(i32,i32)) -> Vec<Goal> {
     let root = gdk_get_default_root_window();
     if root.is_null() || r.w <= 0 || r.h <= 0 {
         return vec![];
@@ -206,8 +213,8 @@ unsafe fn sample(r: Rect, x: i32, y: i32) -> Vec<Goal> {
     for j in 0..h / scale {
         for i in 0..w / scale {
             let (a, b) = (i * scale, j * scale);
-            let v = if (x - 6..x + W + 6).contains(&(a + r.x))
-                && (y - 6..y + H + 6).contains(&(b + r.y))
+            let v = if (x - 6..x + width + 6).contains(&(a + r.x))
+                && (y - 6..y + height + 6).contains(&(b + r.y))
             {
                 0
             } else {
@@ -226,15 +233,16 @@ unsafe fn sample(r: Rect, x: i32, y: i32) -> Vec<Goal> {
 impl Pet {
     unsafe fn explore(&mut self, x: i32, y: i32, mx: i32, my: i32) -> (usize, u32) {
         let now = Instant::now();
+        let (w,h)=self.look.dimensions();
         let e = &mut self.explorer;
-        let r = area(x + W / 2, y + H / 2);
+        let r = area(x + w / 2, y + h / 2);
         if now < e.pause || now < self.play.hold {
-            return (72 + gaze(mx - x - W / 2, my - y - H / 2), 140);
+            return (72 + gaze(mx - x - w / 2, my - y - h / 2), 140);
         }
         if e.goal.is_none() {
             if e.vision && now >= e.next_scan && self.reminders.current.is_none() {
                 e.next_scan = now + Duration::from_secs(6);
-                let mut hits = sample(r, x, y);
+                let mut hits = sample(r, x, y, (w,h));
                 hits.retain(|&(a, b, _)| {
                     e.previous
                         .map_or(true, |(u, v)| (a - u).abs() + (b - v).abs() > 90)
@@ -248,17 +256,17 @@ impl Pet {
                 if !hits.is_empty() {
                     let (a, b, k) = hits[e.roll(hits.len())];
                     e.previous = Some((a, b));
-                    let tx = if a > r.x + W + 16 { a - W - 14 } else { a + 14 };
-                    e.goal = Some((tx, b - H / 2, k));
+                    let tx = if a > r.x + w + 16 { a - w - 14 } else { a + 14 };
+                    e.goal = Some((tx, b - h / 2, k));
                 }
             }
             if e.goal.is_none() {
-                e.goal = Some(e.random(r))
+                e.goal = Some(e.random(r,(w,h)))
             }
         }
         let (tx, ty, k) = e.goal.unwrap();
-        let dx = tx.clamp(r.x, r.x + (r.w - W).max(0)) - x;
-        let dy = ty.clamp(r.y, r.y + (r.h - H).max(0)) - y;
+        let dx = tx.clamp(r.x, r.x + (r.w - w).max(0)) - x;
+        let dy = ty.clamp(r.y, r.y + (r.h - h).max(0)) - y;
         let d = (dx as f64).hypot(dy as f64);
         if d <= 5. {
             e.goal = None;
@@ -276,11 +284,7 @@ impl Pet {
             }
             return (0, 80);
         }
-        let factor = (if e.fast { 21f64 } else { 13f64 }).min(d) / d;
-        let (nx, ny) = (
-            x + (dx as f64 * factor).round() as i32,
-            y + (dy as f64 * factor).round() as i32,
-        );
+        let (nx, ny) = motion_step(x,y,dx,dy,r,(w,h),13.*e.speed_factor());
         if dx.abs() > 1 {
             self.dir = dx.signum()
         }
@@ -299,7 +303,7 @@ fn all_zones() {
             y: 10,
             w: 1200,
             h: 800,
-        });
+        },(W,H));
         assert!((-600..=456).contains(&x) && (10..=654).contains(&y));
         seen[e.zone] = true
     }
@@ -327,5 +331,25 @@ fn visual_choices() {
             }
         }
         assert_eq!(objects(m, 100, 100)[0].2, kind)
+    }
+}
+
+
+#[test]
+fn move_speed_migration_and_limits() {
+    assert_eq!(speed_from_settings(&[]),100);
+    let mut settings=[0;15];
+    settings[10]=1;
+    assert_eq!(speed_from_settings(&settings[..14]),150);
+    for pct in SPEED_PCTS {
+        settings[14]=pct;
+        assert_eq!(speed_from_settings(&settings),pct);
+    }
+    settings[14]=999;
+    assert_eq!(speed_from_settings(&settings),150);
+    let mut e=Explorer::new(&[]);
+    for _ in 0..100 {
+        let (x,y,_)=e.random(Rect{x:-600,y:10,w:1200,h:800},(W*2,H*2));
+        assert!((-600..=312).contains(&x) && (10..=498).contains(&y));
     }
 }

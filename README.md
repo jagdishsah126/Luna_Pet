@@ -8,9 +8,9 @@ A desktop companion for Linux Mint XFCE on X11, with four bundled characters, a 
 
 Quit any running Luna first. This beta upgrades the existing luna-fox package in place and reads your previous settings. Open the downloaded file in Mint's package installer or run this from Downloads.
 
-    sudo apt install ./luna-fox_2.0.0~beta2_amd64.deb
+    sudo apt install ./luna-fox_2.0.0~beta3_amd64.deb
 
-The archive is updated after CI passes. Private Alya and Mahiru slots require beta 2 or later; beta 1 remains available.
+The archive is updated after CI passes. Private Alya and Mahiru slots require beta 2 or later; earlier beta packages remain available. Size and speed presets below require beta 3.
 
 Launch **Luna Fox** from the applications menu and right-click the pet. Choose **Companions · profile & chat…**. Enter your preferred name in place of Jagdish, choose a companion, then press **Save & switch**. A blank name becomes “friend”. Changes apply within a few seconds. Switching waits until a study session or chase ends. Birthdays are optional and use MM-DD on the computer's local date.
 
@@ -29,7 +29,9 @@ Use **Import PNG** for one guest slot. Choose your own visible portrait up to 40
 
 Alya and Mahiru are optional named slots, not bundled artwork. Select one in **Companions**, then choose **Import PNG…** and import your own transparent portrait or animation sheet (1152 × 1716 PNG). Press **Save & switch**. Repeat for the other character. Each has separate friendship, mood, local chat replies and study records (memory-5 and memory-6). Replacing a local sheet keeps its journal. An ordinary portrait only bobs and flips; an animated sheet provides distinct poses. The app does not download or redistribute artwork. Use artwork you have permission to use and keep private assets out of public repositories. The guest slot and all existing companions remain unchanged.
 
-- **Appearance** picks a size and an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00.
+- **Size** (right-click menu) offers 60%, 80%, 100%, 125%, 150%, 175% and 200%. The actual pet window and clickable region scale together; the bottom-center stays anchored where the screen permits.
+- **Movement speed** offers 50%, 75%, 100%, 125%, 150% and 200%. It adjusts exploration, pointer-following, chase movement and the screen-edge climb without accelerating study, reminder or bedtime timers. Animation cadence stays unchanged. Both controls apply to every companion and survive restart. The old faster-exploration preference migrates to 150%.
+- **Appearance** picks an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00.
 - **Tricks** can perch above a window or peek beside it for 16 seconds. First select a non-maximized window with room around it. The pet follows that window until focus changes. Climb uses a screen edge. Click the pet to stop. These actions pause for low power, bedtime or study.
 - **Preferences → React to work apps locally** enables occasional reactions to supported editors, readers, terminals and music players. The app uses X11 window classes locally. Reactions need 15 seconds in an app category and have a five-minute cooldown.
 - **Companions** shows energy, joy, curiosity, boredom, friendship and activity counts. Each companion remembers completed focus sessions by starting hour. Finish two sessions in the same local clock hour to learn a study habit. The 22:30 bedtime still uses Nepal time.
@@ -57,7 +59,7 @@ The installer includes the MIT and reserved-artwork notices. The branch includes
 
 ## Explore in 1.4
 
-Luna picks a new destination in a different horizontal and vertical third of the current monitor. She pauses, looks around, then sets off again. The work area excludes the desktop panels. Right-click to pause exploration, follow your mouse or choose a new destination. Use **Preferences → Faster exploration** to switch speeds. Sleep, low battery, study mode and fullscreen take priority. The previous movement preference is retained on upgrade.
+Luna picks a new destination in a different horizontal and vertical third of the current monitor. She pauses, looks around, then sets off again. The work area excludes the desktop panels. Right-click to pause exploration, follow your mouse or choose a new destination. Use **Movement speed** to switch speeds. Sleep, low battery, study mode and fullscreen take priority. The previous movement preference is retained on upgrade.
 
 **Explore colours & shapes (sample screen)** starts visual exploration. It is off until selected. While exploring, Luna samples the visible X11 work area in memory when selecting destinations, at most once every six seconds. The frame is reduced to a coarse colour mask and discarded. No screen image is saved, uploaded or sent to an AI model. Select **Disable screen sampling** to return to random exploration. The preference is saved when you change it.
 

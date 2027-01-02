@@ -55,20 +55,17 @@ impl Play {
     }
 }
 // Stand off from the cursor so the fox doesn't intercept clicks on the target.
-fn approach(x: i32, y: i32, mx: i32, my: i32, r: Rect) -> Option<(i32, i32)> {
-    let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
+fn approach(x: i32, y: i32, mx: i32, my: i32, r: Rect, dims:(i32,i32), scale:f64, speed:f64) -> Option<(i32, i32)> {
+    let (w,h)=dims;
+    let (dx, dy) = (mx - x - w / 2, my - y - h / 2);
     let d = (dx as f64).hypot(dy as f64);
-    if d <= 126. {
+    if d <= 126.*scale {
         return None;
     }
-    let step = ((d - 120.) * 0.19).clamp(2., 38.) / d;
-    let nx = (x + (dx as f64 * step).round() as i32).clamp(r.x, r.x + (r.w - W).max(0));
-    let ny = (y + (dy as f64 * step).round() as i32).clamp(r.y, r.y + (r.h - H).max(0));
-    if (nx, ny) == (x, y) {
-        None
-    } else {
-        Some((nx, ny))
-    }
+    // Scale the step but not the safety distance or the animation cadence.
+    let limit = (((d - 120.*scale) * 0.19).clamp(2.,38.)*speed).min(d-120.*scale);
+    let (nx,ny)=motion_step(x,y,dx,dy,r,dims,limit);
+    if (nx,ny)==(x,y) { None } else { Some((nx,ny)) }
 }
 impl Pet {
     unsafe fn curiosity(&mut self, x: i32, y: i32, mx: i32, my: i32) -> Option<u32> {
@@ -125,9 +122,10 @@ impl Pet {
             && self.active.elapsed().as_secs() < 7
         {
             let a = area(mx, my);
-            if let Some((nx, ny)) = approach(x, y, mx, my, a) {
+            let dims=self.look.dimensions();
+            if let Some((nx, ny)) = approach(x,y,mx,my,a,dims,self.look.scale(),self.explorer.speed_factor()) {
                 gtk_window_move(self.win, nx, ny);
-                display(self, (if mx >= x + W / 2 { 8 } else { 16 }) + self.step % 8);
+                display(self, (if mx >= x + dims.0 / 2 { 8 } else { 16 }) + self.step % 8);
                 self.step = self.step.wrapping_add(1);
                 return Some(42);
             }
@@ -214,13 +212,17 @@ fn trail_test() {
     };
     let (mut x, mut y) = (0, 0);
     for _ in 0..100 {
-        if let Some(q) = approach(x, y, 900, 500, r) {
+        if let Some(q) = approach(x,y,900,500,r,(W,H),1.,1.) {
             (x, y) = q
         }
     }
     assert!(x > 600 && y > 200);
     assert!((900. - x as f64 - 72.).hypot(500. - y as f64 - 78.) >= 115.);
-    assert!(approach(x, y, 900, 500, r).is_none());
+    assert!(approach(x,y,900,500,r,(W,H),1.,1.).is_none());
+    let slow=approach(0,0,900,500,r,(W*2,H*2),2.,0.5).unwrap();
+    let fast=approach(0,0,900,500,r,(W*2,H*2),2.,2.).unwrap();
+    assert!(fast.0>slow.0 && fast.1>slow.1);
+    assert!(approach(600,344,900,500,r,(W*2,H*2),2.,2.).is_none());
 }
 #[test]
 fn social_test() {

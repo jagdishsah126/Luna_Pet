@@ -31,17 +31,17 @@ unsafe fn active_rect() -> Option<(X,Rect)> {
     }
     Some((w,rect))
 }
-fn scene_target(kind:usize, r:Rect, a:Rect, phase:f64) -> Option<(i32,i32)> {
-    if a.w<W || a.h<H { return None; }
-    let right=a.x+a.w-W;
-    let bottom=a.y+a.h-H;
-    let mid=(r.x+r.w/2-W/2).clamp(a.x,right);
+fn scene_target(kind:usize, r:Rect, a:Rect, phase:f64, (w,h):(i32,i32)) -> Option<(i32,i32)> {
+    if a.w<w || a.h<h { return None; }
+    let right=a.x+a.w-w;
+    let bottom=a.y+a.h-h;
+    let mid=(r.x+r.w/2-w/2).clamp(a.x,right);
     match kind {
-        39 if (a.y..=bottom).contains(&(r.y-H)) => Some((mid,r.y-H)),
+        39 if (a.y..=bottom).contains(&(r.y-h)) => Some((mid,r.y-h)),
         40 => {
-            let left = r.x-W;
+            let left = r.x-w;
             let right_edge = r.x+r.w;
-            let y=(r.y+r.h/3-H/2).clamp(a.y,bottom);
+            let y=(r.y+r.h/3-h/2).clamp(a.y,bottom);
             if (a.x..=right).contains(&left) {Some((left,y))}
             else if (a.x..=right).contains(&right_edge) {Some((right_edge,y))}
             else {None}
@@ -54,16 +54,18 @@ fn scene_target(kind:usize, r:Rect, a:Rect, phase:f64) -> Option<(i32,i32)> {
 impl Pet {
     unsafe fn scene_tick(&mut self,x:i32,y:i32) -> Option<u32> {
         let scene = self.circle.scene?;
-        let t = scene.start.elapsed().as_secs_f64();
         let climb = scene.kind==41;
+        let t = scene.start.elapsed().as_secs_f64() *
+            if climb { self.explorer.speed_factor() } else { 1. };
+        let (w,h) = self.look.dimensions();
         if t >= (if climb { 6. } else { 16. }) || self.life.power==Power::Low {
             self.circle.scene=None;
             return None;
         }
-        let rect = if climb { Some(Rect{x,y,w:W,h:H}) } else {
+        let rect = if climb { Some(Rect{x,y,w,h}) } else {
             active_rect().filter(|(id,_)| *id==scene.window).map(|(_,r)| r)
         };
-        let dest = rect.and_then(|r| scene_target(scene.kind,r,area(r.x+r.w/2,r.y+r.h/2),t/5.));
+        let dest = rect.and_then(|r| scene_target(scene.kind,r,area(r.x+r.w/2,r.y+r.h/2),t/5.,(w,h)));
         if let Some((tx,ty)) = dest {
             gtk_window_move(self.win,tx,ty);
             let pose = if climb && t<5. { 8 + self.step%8 }
@@ -82,11 +84,14 @@ impl Pet {
 fn screen_edges() {
     let a=Rect{x:-1280,y:20,w:1280,h:800};
     let r=Rect{x:-900,y:300,w:500,h:400};
-    assert_eq!(scene_target(39,r,a,0.),Some((-722,144)));
-    assert_eq!(scene_target(40,r,a,0.).unwrap().0,-1044);
-    assert!(scene_target(40,a,a,0.).is_none());
-    assert!(scene_target(39,a,a,0.).is_none());
-    assert_eq!(scene_target(41,r,a,1.),Some((-1280,20)));
+    assert_eq!(scene_target(39,r,a,0.,(W,H)),Some((-722,144)));
+    assert_eq!(scene_target(40,r,a,0.,(W,H)).unwrap().0,-1044);
+    assert!(scene_target(40,a,a,0.,(W,H)).is_none());
+    assert!(scene_target(39,a,a,0.,(W,H)).is_none());
+    assert_eq!(scene_target(41,r,a,1.,(W,H)),Some((-1280,20)));
+    assert!(scene_target(39,r,a,0.,(W*2,H*2)).is_none());
+    assert_eq!(scene_target(40,r,a,0.,(W*2,H*2)).unwrap().0,-1188);
+    assert!(scene_target(41,r,a,1.,(1400,900)).is_none());
 }
 
 // React to broad application types only. Class strings never enter chat.
@@ -151,15 +156,25 @@ extern "C" {
     fn cairo_close_path(cr:P);
     fn cairo_fill(cr:P);
 }
+// Keep indices 0..2 compatible with beta 1/2 settings.
+const SIZE_PCTS: [i32; 7] = [100, 80, 60, 125, 150, 175, 200];
 struct Look { size: usize, charm: usize }
 impl Look {
+    fn from_settings(s: &[i32]) -> Self {
+        let size = s.get(11).copied().filter(|&v| (0..SIZE_PCTS.len() as i32).contains(&v)).unwrap_or(0);
+        Self { size: size as usize, charm: s.get(12).copied().unwrap_or(0).clamp(0,3) as usize }
+    }
+    fn percent(&self) -> i32 { SIZE_PCTS[self.size] }
+    fn scale(&self) -> f64 { self.percent() as f64 / 100. }
+    fn dimensions(&self) -> (i32,i32) {
+        ((W*self.percent()+50)/100, (H*self.percent()+50)/100)
+    }
     unsafe fn render(&self, s:P, frame:usize) -> P {
         if self.size==0 && self.charm==0 { return s; }
-        let scale = [1.,0.8,0.6][self.size];
-        let out=cairo_image_surface_create(0,W,H);
+        let (w,h) = self.dimensions();
+        let out=cairo_image_surface_create(0,w,h);
         let cr=cairo_create(out);
-        cairo_translate(cr,W as f64*(1.-scale)/2.,H as f64*(1.-scale));
-        cairo_scale(cr,scale,scale);
+        cairo_scale(cr,w as f64/W as f64,h as f64/H as f64);
         cairo_set_source_surface(cr,s,0.,0.);
         cairo_paint(cr);
         if self.charm!=0 {
@@ -188,4 +203,21 @@ impl Look {
         cairo_surface_destroy(s);
         out
     }
+}
+
+
+#[test]
+fn size_presets_and_migration() {
+    let mut settings = [0; 15];
+    for (i, pct) in SIZE_PCTS.iter().enumerate() {
+        settings[11] = i as i32;
+        let look = Look::from_settings(&settings);
+        assert_eq!(look.percent(), *pct);
+        assert_eq!(look.dimensions(), ((144*pct+50)/100,(156*pct+50)/100));
+    }
+    assert_eq!(Look::from_settings(&[]).dimensions(), (W,H));
+    settings[11] = 1000;
+    assert_eq!(Look::from_settings(&settings).dimensions(), (W,H));
+    let r = Rect {x:-500,y:20,w:500,h:400};
+    assert_eq!(resize_anchor(-144,264,(144,156),(288,312),r),(-288,108));
 }

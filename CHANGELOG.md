@@ -1,3 +1,11 @@
+# Linux 2.0.0 beta 3
+
+- Seven true-size presets (60%–200%) and six movement-speed presets (50%–200%) in the right-click menu.
+- Resize the visible pet and input region together; keep movement, pursuit, games, window tricks, speech bubbles and work-area boundaries size-aware.
+- Speed applies to exploration, following, chase movement and climbing without altering reminders or focus durations.
+- Settings persist, and existing size and faster-exploration preferences migrate. Existing companion artwork and journals remain unchanged.
+- Regression coverage for preset migration, clamping, speed ratios and live resize/restart on X11.
+
 # Linux 2.0.0 beta 2
 
 - Optional, independent Alya and Mahiru slots for privately imported PNGs; guest slot and existing journal IDs stay unchanged.

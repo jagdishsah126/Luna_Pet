@@ -63,12 +63,9 @@ fn power(dir: &std::path::Path) -> Power {
     }
     Power::Unknown
 }
-fn steer(x: i32, y: i32, dx: i32, dy: i32, r: Rect) -> (i32, i32) {
-    let scale = 12. / (dx as f64).hypot(dy as f64).max(12.);
-    (
-        (x + (dx as f64 * scale).round() as i32).clamp(r.x, r.x + (r.w - W).max(0)),
-        (y + (dy as f64 * scale).round() as i32).clamp(r.y, r.y + (r.h - H).max(0)),
-    )
+fn motion_step(x:i32,y:i32,dx:i32,dy:i32,r:Rect,dims:(i32,i32),limit:f64) -> (i32,i32) {
+    let factor=limit/(dx as f64).hypot(dy as f64).max(limit);
+    clamp_pet(x+(dx as f64*factor).round() as i32,y+(dy as f64*factor).round() as i32,r,dims)
 }
 struct Life {
     name: String,
@@ -141,11 +138,13 @@ impl Life {
         let (mut x, mut y, mut a, mut b) = (0, 0, 0, 0);
         gtk_window_get_position(w, &mut x, &mut y);
         gtk_window_get_size(self.bubble, &mut a, &mut b);
-        let r = area(x + W / 2, y + H / 2);
+        let (mut width,mut height)=(W,H);
+        gtk_window_get_size(w,&mut width,&mut height);
+        let r = area(x + width / 2, y + height / 2);
         gtk_window_move(
             self.bubble,
-            (x + (W - a) / 2).clamp(r.x, r.x + (r.w - a).max(0)),
-            if y - b >= r.y { y - b } else { y + H },
+            (x + (width - a) / 2).clamp(r.x, r.x + (r.w - a).max(0)),
+            (if y - b >= r.y { y - b } else { y + height }).clamp(r.y,r.y+(r.h-b).max(0)),
         );
         self.until = Instant::now() + Duration::from_secs(3);
     }
@@ -162,7 +161,9 @@ impl Pet {
     }
     unsafe fn behavior(&mut self, x: i32, y: i32, mx: i32, my: i32, age: u64, npt: u64) -> Option<u32> {
         let t = Instant::now();
-        let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
+        let (w,h)=self.look.dimensions();
+        let scale=self.look.scale();
+        let (dx, dy) = (mx - x - w / 2, my - y - h / 2);
         let speed = (mx - self.last.0).abs() + (my - self.last.1).abs();
         self.last = (mx, my);
         if speed > 0 {
@@ -213,7 +214,7 @@ impl Pet {
                     true,
                 );
             } else if self.action == 0 {
-                if dx.abs() < 48 && dy.abs() < 50 {
+                if (dx.abs() as f64) < 48.*scale && (dy.abs() as f64) < 50.*scale {
                     if !self.life.held {
                         self.life.held = true;
                         self.life.score += 1;
@@ -221,8 +222,8 @@ impl Pet {
                     }
                 } else {
                     self.life.held = false;
-                    let a = area(x + W / 2, y + H / 2);
-                    let (nx, ny) = steer(x, y, dx, dy, a);
+                    let a = area(x + w / 2, y + h / 2);
+                    let (nx, ny) = motion_step(x,y,dx,dy,a,(w,h),12.*self.explorer.speed_factor());
                     gtk_window_move(self.win, nx, ny);
                     display(
                         self,
@@ -274,7 +275,7 @@ impl Pet {
         {
             return None;
         }
-        let near = dx.abs() < 58 && dy.abs() < 65;
+        let near = (dx.abs() as f64) < 58.*scale && (dy.abs() as f64) < 65.*scale;
         if near && (2..=65).contains(&speed) {
             self.life.strokes += speed
         } else if !near {
@@ -283,7 +284,7 @@ impl Pet {
         if self.life.strokes >= 105 {
             self.circle.record(Moment::Pat);
             self.react(6, PETTED[self.circle.profile.who], false)
-        } else if speed > 220 && dx.abs() < 130 && dy.abs() < 140 {
+        } else if speed > 220 && (dx.abs() as f64) < 130.*scale && (dy.abs() as f64) < 140.*scale {
             self.react(4, "Whoa!", false)
         } else if speed > 0 && age >= 35 {
             self.react(3, "There you are!", false)
@@ -331,9 +332,14 @@ fn corners() {
         w: 500,
         h: 300,
     };
-    assert_eq!(steer(-100, 0, -99, -10, r), (-100, 0));
-    assert_eq!(steer(256, 144, 100, 10, r), (256, 144));
-    assert_eq!(steer(0, 0, 30, 40, r), (7, 10));
+    assert_eq!(motion_step(-100,0,-99,-10,r,(W,H),12.), (-100, 0));
+    assert_eq!(motion_step(256,144,100,10,r,(W,H),12.), (256, 144));
+    assert_eq!(motion_step(0,0,30,40,r,(W,H),12.), (7, 10));
+    let wide=Rect{x:-100,y:0,w:1000,h:1000};
+    assert_eq!(motion_step(0,0,100,0,wide,(W*2,H*2),6.),(6,0));
+    assert_eq!(motion_step(0,0,100,0,wide,(W*2,H*2),24.),(24,0));
+    assert_eq!(motion_step(0,0,3,0,wide,(W*2,H*2),24.),(3,0));
+    assert_eq!(motion_step(612,688,100,100,wide,(W*2,H*2),24.),(612,688));
 }
 #[test]
 fn hours() {

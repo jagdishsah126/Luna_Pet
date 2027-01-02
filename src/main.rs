@@ -31,6 +31,7 @@ extern "C" {
     fn gtk_window_set_resizable(w: P, v: i32);
     fn gtk_window_stick(w: P);
     fn gtk_window_move(w: P, x: i32, y: i32);
+    fn gtk_window_resize(w: P, x: i32, y: i32);
     fn gtk_window_get_position(w: P, x: *mut i32, y: *mut i32);
     fn gtk_window_begin_move_drag(w: P, b: i32, x: i32, y: i32, time: u32);
     fn gtk_widget_set_app_paintable(w: P, v: i32);
@@ -47,6 +48,8 @@ extern "C" {
     fn gtk_menu_item_set_submenu(w: P, m: P);
     fn gtk_menu_new() -> P;
     fn gtk_menu_item_new_with_label(s: *const i8) -> P;
+    fn gtk_check_menu_item_new_with_label(s: *const i8) -> P;
+    fn gtk_check_menu_item_set_active(w: P, active: i32);
     fn gtk_menu_shell_append(m: P, i: P);
     fn gtk_menu_popup_at_pointer(m: P, e: P);
     fn g_object_unref(o: P);
@@ -132,6 +135,13 @@ unsafe fn fullscreen() -> bool {
 }
 const W: i32 = 144;
 const H: i32 = 156;
+// Frame dimensions W/H never change; movement and window geometry use the selected size.
+fn clamp_pet(x:i32, y:i32, r:Rect, (w,h):(i32,i32)) -> (i32,i32) {
+    (x.clamp(r.x,r.x+(r.w-w).max(0)), y.clamp(r.y,r.y+(r.h-h).max(0)))
+}
+fn resize_anchor(x:i32,y:i32,(ow,oh):(i32,i32),(nw,nh):(i32,i32),r:Rect) -> (i32,i32) {
+    clamp_pet(x+(ow-nw)/2,y+oh-nh,r,(nw,nh))
+}
 unsafe fn pointer() -> (i32, i32) {
     let (mut x, mut y) = (0, 0);
     gdk_device_get_position(
@@ -258,7 +268,8 @@ extern "C" fn tick(_: P) -> i32 {
         let (mx, my) = pointer();
         let (mut x, mut y) = (0, 0);
         gtk_window_get_position(p.win, &mut x, &mut y);
-        let (dx, dy) = (mx - x - W / 2, my - y - H / 2);
+        let (w,h) = p.look.dimensions();
+        let (dx, dy) = (mx - x - w / 2, my - y - h / 2);
         let old_age = p.active.elapsed().as_secs();
         if let Some(delay) = p.behavior(x, y, mx, my, old_age, nepal()) {
             return next(delay);
@@ -300,7 +311,7 @@ fn save(p: &Pet) {
         let _ = fs::write(
             &p.config,
             format!(
-                "{} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 x,
                 y,
                 p.roam as i32,
@@ -311,8 +322,8 @@ fn save(p: &Pet) {
                 p.reminders.voice as i32,
                 p.reminders.watch as i32,
                 p.explorer.vision as i32,
-                p.explorer.fast as i32,
-                p.look.size, p.look.charm, p.attention.enabled as i32
+                (p.explorer.speed_pct > 100) as i32,
+                p.look.size, p.look.charm, p.attention.enabled as i32, p.explorer.speed_pct
             ),
         );
     }
@@ -321,6 +332,31 @@ extern "C" fn choose(_: P, data: P) {
     unsafe {
         let p = &mut *pet();
         let n = data as usize;
+        if (50..=56).contains(&n) {
+            let old = p.look.dimensions();
+            let (mut x,mut y) = (0,0);
+            gtk_window_get_position(p.win,&mut x,&mut y);
+            let r = area(x+old.0/2,y+old.1/2);
+            p.look.size=n-50;
+            let dims=p.look.dimensions();
+            let (nx,ny)=resize_anchor(x,y,old,dims,r);
+            gtk_widget_hide(p.life.bubble);
+            gtk_widget_set_size_request(p.win,dims.0,dims.1);
+            gtk_window_resize(p.win,dims.0,dims.1);
+            gtk_window_move(p.win,nx,ny);
+            p.explorer.goal=None;
+            p.life.save_at=Some(Instant::now()+Duration::from_millis(500));
+            let id=p.frame.min(87);
+            p.frame=999;
+            display(p,id);
+            save(p);
+            return;
+        }
+        if (60..60+SPEED_PCTS.len()).contains(&n) {
+            p.explorer.speed_pct=SPEED_PCTS[n-60];
+            save(p);
+            return;
+        }
         p.circle.scene = None;
         if n == 38 {
             if !p.circle.open() { p.life.say(p.win, "Check the lounge window or Python installation.", true); }
@@ -355,8 +391,8 @@ extern "C" fn choose(_: P, data: P) {
             p.life.focus = None;
         }
         match n {
-            42..=48 => {
-                if n<=44 { p.look.size=n-42; } else { p.look.charm=n-45; }
+            45..=48 => {
+                p.look.charm=n-45;
                 p.frame=999;
                 display(p,0);
             }
@@ -375,7 +411,6 @@ extern "C" fn choose(_: P, data: P) {
                 p.explorer.next_scan = Instant::now();
                 p.play.hold = Instant::now();
             }
-            35 => p.explorer.fast = !p.explorer.fast,
             36 => {
                 p.explorer.goal = None;
                 p.explorer.pause = Instant::now();
@@ -610,6 +645,20 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             let lounge = gtk_menu_item_new_with_label(c("Companions · profile & chat…").as_ptr());
             on(lounge, "activate", choose as P, 38usize as P);
             gtk_menu_shell_append(m, lounge);
+            let sizes = submenu(&format!("Size · {}%", p.look.percent()));
+            let speeds = submenu(&format!("Movement speed · {}%", p.explorer.speed_pct));
+            let preset = |menu:P, id:usize, label:&str, selected:bool| {
+                let item=gtk_check_menu_item_new_with_label(c(label).as_ptr());
+                gtk_check_menu_item_set_active(item,selected as i32);
+                on(item,"activate",choose as P,id as P);
+                gtk_menu_shell_append(menu,item);
+            };
+            for i in [2,1,0,3,4,5,6] {
+                preset(sizes,50+i,&format!("{}%",SIZE_PCTS[i]),p.look.size==i);
+            }
+            for (i,pct) in SPEED_PCTS.iter().enumerate() {
+                preset(speeds,60+i,&format!("{}%",pct),p.explorer.speed_pct==*pct);
+            }
             let looks = submenu("Appearance");
             let tricks = submenu("Tricks");
             let reminders = submenu("Reminders");
@@ -625,14 +674,6 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 ),
                 (36, "Pick a new destination"),
                 (
-                    35,
-                    if p.explorer.fast {
-                        "Normal pace"
-                    } else {
-                        "Faster exploration"
-                    },
-                ),
-                (
                     25,
                     if p.play.trail {
                         "Stay here"
@@ -640,7 +681,6 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                         "Follow my mouse"
                     },
                 ),
-                (42, "Original size"), (43, "Compact · 80%"), (44, "Tiny · 60%"),
                 (45, "No charm"), (46, "Sun & moon sparkles"),
                 (47, "Sakura sparkles"), (48, "Mint sparkles"),
                 (49, if p.attention.enabled {"Disable app reactions"} else {"React to work apps locally"}),
@@ -752,8 +792,8 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 let dest = match n {
                     3..=8 | 26..=30 | 39..=41 => tricks,
                     22..=24 | 31..=33 | 37 => reminders,
-                    42..=48 => looks,
-                    35 | 11 | 13 | 18 | 19 | 49 => options,
+                    45..=48 => looks,
+                    11 | 13 | 18 | 19 | 49 => options,
                     _ => m,
                 };
                 gtk_menu_shell_append(dest, item);
@@ -810,7 +850,6 @@ fn main() {
         gtk_window_set_keep_above(w, 1);
         gtk_window_set_accept_focus(w, 0);
         gtk_window_stick(w);
-        gtk_widget_set_size_request(w, W, H);
         gtk_widget_set_app_paintable(w, 1);
         let v = gdk_screen_get_rgba_visual(gtk_widget_get_screen(w));
         if !v.is_null() {
@@ -823,27 +862,25 @@ fn main() {
             .split_whitespace()
             .filter_map(|x| x.parse().ok())
             .collect();
+        let look = Look::from_settings(&s);
+        let (width,height) = look.dimensions();
+        gtk_widget_set_size_request(w,width,height);
+        gtk_window_resize(w,width,height);
         let mut pos = pointer();
         if s.len() >= 4 {
             pos = (s[0], s[1])
         }
         let a = area(pos.0, pos.1);
         let (x, y) = if s.len() >= 4 {
-            (
-                pos.0.clamp(a.x, a.x + (a.w - W).max(0)),
-                pos.1.clamp(a.y, a.y + (a.h - H).max(0)),
-            )
+            clamp_pet(pos.0,pos.1,a,(width,height))
         } else {
-            (a.x + a.w - W - 25, a.y + a.h - H - 15)
+            clamp_pet(a.x+a.w-width-25,a.y+a.h-height-15,a,(width,height))
         };
         gtk_window_move(w, x, y);
         let mut p = Box::new(Pet {
             circle,
             attention: Attention::new(),
-            look: Look {
-                size: s.get(11).copied().unwrap_or(0).clamp(0,2) as usize,
-                charm: s.get(12).copied().unwrap_or(0).clamp(0,3) as usize,
-            },
+            look,
             explorer: Explorer::new(&s),
             play: Play::new(&s),
             reminders: Reminders::new(dir.join("reminders")),
