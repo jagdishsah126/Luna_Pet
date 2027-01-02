@@ -51,8 +51,8 @@ impl Journal {
         let mut data = [0; 35];
         data[6..10].copy_from_slice(&[78, 68, 60, 10]);
         if let Ok(s) = fs::read_to_string(path) {
-            let v: Vec<u64> = s.split_whitespace().filter_map(|x| x.parse().ok()).collect();
-            if v.len()>=35 && v[6..10].iter().all(|&x| x<=100) { data.copy_from_slice(&v[..35]); }
+            let v: Vec<u64> = s.split_whitespace().take(35).filter_map(|x| x.parse().ok()).collect();
+            if v.len()==35 && v[6..10].iter().all(|&x| x<=100) { data.copy_from_slice(&v); }
         }
         Self { data }
     }
@@ -237,6 +237,8 @@ fn personality_persists_and_caps() {
     assert_eq!(j.mood(), "Delighted");
     for _ in 0..30 { j.update(Moment::Study, 8, 200); }
     assert_eq!(j.mood(), "Sleepy");
+    assert_eq!(j.bond(),92);
+    for _ in 0..8 { j.update(Moment::Chase, 8, 200); }
     j.write(&path);
     let other = Journal::read(&path);
     assert_eq!(other.bond(), 100);
