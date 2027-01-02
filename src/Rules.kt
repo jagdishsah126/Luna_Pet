@@ -20,7 +20,7 @@ class Clock(var block:Long=0,var movie:Long=0){
  if(s!=slot&&night(minute(t))&&(slot>=0||minute(t)%10==0))out.add(Kind.BED)
  slot=s
  if(view)movie+=dt
- if(movie>=7200000){movie-=7200000;out.add(Kind.MOVIE)}
+ if(movie>=7200000){movie%=7200000;out.add(Kind.MOVIE)}
  scrolling=if(feed)scrolling+dt else 0
  if(scrolling>=1800000){scrolling=0;out.add(Kind.SCROLL)}
  return out

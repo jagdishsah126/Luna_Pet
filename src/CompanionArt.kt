@@ -13,6 +13,7 @@ object CastArt{
     private var guestBitmap:Bitmap?=null
     private val oval=RectF()
     private val path=Path()
+    fun clearGuestCache(){guestBitmap?.recycle();guestBitmap=null;guestId=""}
     private fun ink(c:String){p.color=color(c);p.style=Paint.Style.FILL}
     private fun ellipse(c:Canvas,x:Float,y:Float,rx:Float,ry:Float,fill:String,outline:Boolean=true){
         oval.set(x-rx,y-ry,x+rx,y+ry);ink(fill);c.drawOval(oval,p)

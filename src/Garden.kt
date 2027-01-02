@@ -61,12 +61,12 @@ class Garden(c:Context):View(c){
         c.drawRoundRect(0f,0f,width.toFloat(),height.toFloat(),context.dp(22).toFloat(),context.dp(22).toFloat(),brush)
         brush.shader=null
         brush.color=color("AFA1D5")
-        repeat(38){c.drawCircle((it*113%width).toFloat(),(it*197%height).toFloat(),(it%3+1).toFloat(),brush)}
+        if(width>0&&height>0)repeat(38){c.drawCircle((it*113%width).toFloat(),(it*197%height).toFloat(),(it%3+1).toFloat(),brush)}
         brush.color=color("FFEABD");c.drawCircle(width*.86f,height*.17f,half*.5f,brush)
         brush.color=Color.WHITE;brush.textSize=context.dp(14).toFloat()
         c.drawText("Garden  ·  $count caught",context.dp(16).toFloat(),context.dp(26).toFloat(),brush)
         val t=SystemClock.elapsedRealtime()
-        val dt=(t-last).coerceIn(1,50);last=t
+        val dt=if(last==0L)16L else (t-last).coerceIn(1,50);last=t
         val g=goal
         var frame=0
         if(g!=null){

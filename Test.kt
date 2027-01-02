@@ -91,6 +91,9 @@ fun main(){
  check(localReply(companion("mahiru"),"Friend","study",bonded).contains("careful"))
  for(url in listOf("http://example.org/v1","https://user:pass@host/v1","https://host/v1?key=abc","https://host/v1#fragment","file:///secret","https://host/","https://host:0/v1","https://host\\evil/v1"))check(runCatching{safeEndpoint(url)}.isFailure)
  check(safeEndpoint("https://example.org/v1/chat/completions").host=="example.org")
+ check(Bond().event("chat",123).chats==1)
+ val repeated=Clock(0,7200000L*4+17)
+ check(repeated.step(noon,0,false,false).contains(Kind.MOVIE)&&repeated.movie==17L)
  check(validChatKey("test-key")&&!validChatKey("bad\nkey")&&!validChatKey(""))
  println("PASS: six companions, profile validation, bounded mood and memories, local personalities, HTTPS transport validation")
 }

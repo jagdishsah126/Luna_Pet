@@ -92,7 +92,7 @@ class Home:Activity(){
     tab=i
     body.removeAllViews()
     text("L U N A   /   P L A Y",13,"FFC2DA")
-    choices(listOf("Home","Garden","Care","Friends","Settings"),if(i==5)3 else i){if(it!=tab)visit(it)}
+    choices(listOf("Home","Garden","Care","Friends","Settings"),if(i==5)3 else i){if(it!=tab && !(tab==5&&it==3))visit(it) else if(tab==5&&it==3)visit(3)}
     scroll.scrollTo(0,0)
     if(i==1){
         text("Moonlit garden",26,"FFF7FC")
@@ -101,7 +101,7 @@ class Home:Activity(){
         add(garden,dp(276))
         val names=listOf("Heart","Flower","Ruby","Blue")
         val selected=text("Heart · a little wave",16,"FFC2DA")
-        choices(names,-1){n->
+        choices(names,0){n->
            garden.mode=n
            selected.text=listOf("Heart · a little wave","Flower · a curious sniff","Ruby · a double jump","Blue · look around")[n]
         }
@@ -121,7 +121,7 @@ class Home:Activity(){
  state=text("",15,"D9C5FF")
  button("Start floating ${character().name}",true){if(Settings.canDrawOverlays(this)){start("start");if(Build.VERSION.SDK_INT<33||checkSelfPermission("android.permission.POST_NOTIFICATIONS")==0)moveTaskToBack(true)}else start("start")}
  text("Allow display over other apps, then return and tap Start. Drag to move, tap to wave, double-tap to jump or hold to open controls.")
- button("Stop floating companion"){p.edit().putBoolean("boot",false).apply();if(Fox.live) launch("stop") else stopService(Intent(this,Fox::class.java));recreate()}
+ button("Stop floating companion"){p.edit().putBoolean("boot",false).apply();stopService(Intent(this,Fox::class.java));syncCard();visit(0)}
 
  text("On other apps",20,"FFC2DA")
  choices(listOf("Explore","Perch","Stay"),p.getInt("motion",if(p.getBoolean("walk",true))0 else 2)){n->
@@ -140,7 +140,7 @@ class Home:Activity(){
         val label=TextView(this).apply{text="${c.name}\n${c.description}\n${if(c.id==active.id)"Selected" else "Choose"} · ${bond(c.id).friendship}/100 friendship";textSize=14f;setTextColor(color("FFF7FC"));setPadding(dp(8),0,0,0)}
         row.addView(label,LinearLayout.LayoutParams(0,-2,1f))
         row.isClickable=true;row.isFocusable=true;row.contentDescription="Choose ${c.name}, ${c.description}"
-        row.setOnClickListener{p.edit().putString("companion-v2",c.id).apply();syncCard();visit(3)}
+        row.setOnClickListener{p.edit().putString("companion-v2",c.id).apply();CastArt.clearGuestCache();syncCard();visit(3)}
         add(row)
     }
     button("Import another companion (PNG or JPEG)"){importGuest()}
@@ -250,7 +250,7 @@ class Home:Activity(){
  }
  syncCard()
  if(tab==5 && chat?.closed==true)visit(5)
- open=true;h.post(redraw)}
+ open=true;h.removeCallbacks(redraw);h.post(redraw)}
  override fun onPause(){open=false;h.removeCallbacks(redraw);chat?.close();super.onPause()}
  override fun onDestroy(){chat?.close();super.onDestroy()}
 }

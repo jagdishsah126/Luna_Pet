@@ -257,11 +257,11 @@ class Fox:Service(){
  refreshDate(now)
  if(awake){dragging=false;target=null;clearTrick();cursor=0;streak.reset();Reels.connected?.cancel();save();awake=false;currentApp="";if(alert!=null)pending.addFirst(alert!!);hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
  return 2000}
- if(!awake){pet.visibility=View.INVISIBLE;move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
+ if(!awake){pet.visibility=View.INVISIBLE;move();if(pet.parent==null)wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
  if(elapsed-lastPoll>=1000||lastPoll==0L){
  lastPoll=elapsed
  val who=character().id
- if(who!=lastWho){lastWho=who;pet.invalidate();face.invalidate()}
+ if(who!=lastWho){lastWho=who;clearTrick();row=0;step=0;target=null;pet.invalidate();face.invalidate()}
  refreshDate(now)
  try{usage(now)}catch(_:SecurityException){currentApp=""}
  val charge=battery.isCharging
@@ -273,7 +273,7 @@ class Fox:Service(){
  val d=day(now)
  if(p.getLong("day",-1)!=d){clock.movie=0;p.edit().putLong("day",d).putLong("movie",0).apply()}
  pending.addAll(clock.step(now,dt,p.getBoolean("manual",false)||movieApp(currentApp),false))
- if(p.getLong("focus",Long.MAX_VALUE)<=now){pending.add(Kind.FOCUS);record("study",p.getString("focus-v2-who",character().id)?:character().id,p.getInt("focus-v2-hour",-1),clearFocus=true)}
+ if(p.contains("focus") && p.getLong("focus",Long.MAX_VALUE)<=now){pending.add(Kind.FOCUS);record("study",p.getString("focus-v2-who",character().id)?:character().id,p.getInt("focus-v2-hour",-1),clearFocus=true)}
  if(elapsed-lastSave>10000){save();lastSave=elapsed}
  if(alert!=null&&elapsed>=until)hide()
  if(alert==null&&pending.isNotEmpty())show(pending.removeFirst(),elapsed)
