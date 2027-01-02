@@ -1,9 +1,9 @@
-name: Luna Fox laptop build and release
+name: Linux v2 · packaged desktop checks
 on:
   push:
-    branches: [laptop]
+    branches: [linux-v2]
   pull_request:
-    branches: [laptop]
+    branches: [linux-v2]
 permissions:
   contents: read
 jobs:
@@ -17,13 +17,16 @@ jobs:
       - name: Install GTK and X11 build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-3-dev libx11-dev xvfb xauth xdotool
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libx11-dev xvfb xauth xdotool python3-gi python3-cairo gir1.2-gtk-3.0
           rustc --version
       - name: Compile from source and run the Rust tests
         run: |
           set -euo pipefail
           test ! -e luna-fox
           bash package
+          if test -f ci/test_lounge.py; then
+            xvfb-run -a /usr/bin/python3 ci/test_lounge.py
+          fi
           node --check brave/session.js
           version=$(sed -n 's/^Version: //p' package)
           file="luna-fox_${version}_amd64.deb"
@@ -38,6 +41,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/pkg/usr/lib/luna-fox"
           xvfb-run -a bash "$GITHUB_WORKSPACE/ci/movement.sh"
+          if test -f "$GITHUB_WORKSPACE/ci/circle.sh"; then
+            xvfb-run -a bash "$GITHUB_WORKSPACE/ci/circle.sh"
+          fi
       - name: Check bedtime and morning in a separate clock-injected build
         run: |
           bash build --cfg luna_test_clock
@@ -45,35 +51,7 @@ jobs:
       - name: Save the tested release package
         uses: actions/upload-artifact@v4
         with:
-          name: luna-laptop-package
+          name: luna-linux-v2
           path: ${{ runner.temp }}/release/*
           if-no-files-found: error
-          retention-days: 7
-  publish:
-    needs: source-build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Download the exact tested package
-        uses: actions/download-artifact@v4
-        with:
-          name: luna-laptop-package
-          path: release
-      - name: Verify installer and publish only a new version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version=$(sed -n 's/^Version: //p' package)
-          tag="laptop-v$version"
-          file="luna-fox_${version}_amd64.deb"
-          cd release
-          sha256sum -c SHA256SUMS
-          test "$(dpkg-deb -f "$file" Version)" = "$version"
-          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" "$file" SHA256SUMS --target "$GITHUB_SHA" --title "Luna Fox $version for Linux Mint XFCE" --notes-file ../CHANGELOG.md
+          retention-days: 30
