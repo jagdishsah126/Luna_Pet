@@ -1,5 +1,8 @@
 package np.com.jagdishsah.luna.play
 fun main(){
+ for ((minute, phase) in listOf(299 to 3,300 to 0,719 to 0,720 to 1,1019 to 1,1020 to 2,1199 to 2,1200 to 3)) {
+    check(skyPhase((1440L + minute - 345) * 60000L) == phase)
+ }
  fun date(utc:String) = bsDate(nepalDay(java.time.Instant.parse(utc).toEpochMilli()))
  check(date("2027-01-01T18:14:59.999Z") == "17 Poush 2083 BS")
  check(date("2027-01-01T18:15:00Z") == "18 Poush 2083 BS")

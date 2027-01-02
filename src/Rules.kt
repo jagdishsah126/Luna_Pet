@@ -107,3 +107,10 @@ fun bsDate(day: Long): String? {
     }
     return null
 }
+
+fun skyPhase(now: Long): Int = when (Math.floorMod(now / 60000L + 345L, 1440L) / 60L) {
+    in 5L..11L -> 0
+    in 12L..16L -> 1
+    in 17L..19L -> 2
+    else -> 3
+}

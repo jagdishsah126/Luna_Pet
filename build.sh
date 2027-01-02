@@ -11,5 +11,5 @@ kot src/*.kt -d out/app.jar
 d8 --min-api 26 --lib "$jar" --output out out/app.jar "$SDK/kt/kotlin-stdlib.jar" >out/dex.log 2>&1 || { tail out/dex.log; exit 1; }
 (cd out && zip -q base.apk classes*.dex)
 zipalign -f 4 out/base.apk out/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass env:KSPASS --out ../Luna-Fox-Android-1.2.0.apk out/aligned.apk
-apksigner verify --verbose ../Luna-Fox-Android-1.2.0.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass env:KSPASS --out ../Luna-Fox-Android-1.2.2.apk out/aligned.apk
+apksigner verify --verbose ../Luna-Fox-Android-1.2.2.apk

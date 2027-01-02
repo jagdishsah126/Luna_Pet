@@ -111,15 +111,20 @@ class Fox:Service(){
  nm.createNotificationChannel(NotificationChannel("fox","Floating Luna",NotificationManager.IMPORTANCE_LOW))
  refreshDate(System.currentTimeMillis(), true)
  }
- private var shownDay: Long? = null
+ private var shownDay = Long.MIN_VALUE
+ private var shownPhase = -1
+ private var shownDate = false
  private fun refreshDate(now: Long, initial: Boolean = false) {
- val day = if (p.getBoolean("bsDate", true)) nepalDay(now) else null
- if (!initial && day == shownDay) return
+ val day = nepalDay(now)
+ val phase = skyPhase(now)
+ val enabled = p.getBoolean("bsDate", true)
+ if (!initial && day == shownDay && phase == shownPhase && enabled == shownDate) return
  shownDay = day
- val label = day?.let { bsDate(it) } ?: "Companion and reminders active"
- val open=PendingIntent.getActivity(this,0,Intent(this,Home::class.java),PendingIntent.FLAG_IMMUTABLE)
- val stop=PendingIntent.getService(this,1,Intent(this,Fox::class.java).setAction("stop"),PendingIntent.FLAG_IMMUTABLE)
- val notification = Notification.Builder(this,"fox").setSmallIcon(applicationInfo.icon).setContentTitle("Luna Fox").setContentText(label).setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build()
+ shownPhase = phase
+ shownDate = enabled
+ val date = if (enabled) bsDate(day) else null
+ val open = PendingIntent.getActivity(this,0,Intent(this,Home::class.java),PendingIntent.FLAG_IMMUTABLE)
+ val notification = skyNotification(phase, date, day, open)
  if (initial) startForeground(1, notification)
  else getSystemService(NotificationManager::class.java)!!.notify(1, notification)
  }
