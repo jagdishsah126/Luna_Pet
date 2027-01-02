@@ -263,10 +263,11 @@ impl Pet {
         if d <= 5. {
             e.goal = None;
             e.pause = now + Duration::from_millis(900 + e.roll(1700) as u64);
+            if !matches!(k, Find::Walk) { self.circle.record(Moment::Discovery); }
             if self.life.level > 0 {
                 let (row, msg) = match k {
                     Find::Flower => (6, "A flower! Can I sniff it?"),
-                    Find::Heart => (4, "A heart for you, Jagdish!"),
+                    Find::Heart => (4, "A heart for you, {name}!"),
                     Find::Red => (8, "A little spark of red!"),
                     Find::Blue => (3, "Blue like Phewa Lake!"),
                     Find::Walk => ([3, 4, 6, 8][e.roll(4)], ""),

@@ -196,10 +196,11 @@ fn streak(last: u64, dt: u64, active: bool) -> (u64, bool) {
     let s = if active && dt <= 3 { last + dt } else { 0 };
     (s % 1800, s >= 1800)
 }
-fn scold() {
-    std::thread::spawn(|| {
+fn scold(name: &str) {
+    let message=format!("Hey, {}! Enough scrolling! Thirty minutes already. Time to stand up and stretch!", name);
+    std::thread::spawn(move || {
         for cmd in ["espeak-ng", "espeak", "spd-say"] {
-            if let Ok(mut proc)=Command::new(cmd).arg("Jagdish! Enough scrolling! Thirty minutes already. Time to stand up and stretch!").spawn(){let _=proc.wait();break}
+            if let Ok(mut proc)=Command::new(cmd).arg(&message).spawn(){let _=proc.wait();break}
         }
     });
 }

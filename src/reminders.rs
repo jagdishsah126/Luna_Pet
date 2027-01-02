@@ -58,7 +58,7 @@ impl Notice {
             Self::Drink => "Water break",
             Self::Study => "Water + study break",
             Self::Bed => "Time to sleep",
-            Self::Angry => "JAGDISH! ENOUGH!",
+            Self::Angry => "{name}! ENOUGH!",
             Self::Film => "Movie break",
         }
     }
@@ -364,7 +364,7 @@ impl Reminders {
             format!("{} {} {}", self.quote, self.day, self.plan.movie),
         );
     }
-    unsafe fn update(&mut self, sheet: P) {
+    unsafe fn update(&mut self, sheet: P, name: &str, who: usize) {
         let now = Instant::now();
         let s = self.from.elapsed().as_secs();
         let npt = nepal();
@@ -422,11 +422,11 @@ impl Reminders {
                 let msg = match k {
                     Notice::Angry => {
                         if self.voice {
-                            scold()
+                            scold(name)
                         };
                         "30 minutes on social media. Take a break!".to_string()
                     }
-                    Notice::Drink => "Jagdish, pause for a sip of water.".to_owned(),
+                    Notice::Drink => "{name}, pause for a sip of water.".to_owned(),
                     Notice::Study => {
                         let m = format!(
                             "Drink some water and open your notes.\n{}",
@@ -437,9 +437,9 @@ impl Reminders {
                         m
                     }
                     Notice::Bed => [
-                        "My eyes are closing, Jagdish. Save your work.\nLet’s call it a night.",
+                        "My eyes are closing, {name}. Save your work.\nLet’s call it a night.",
                         "The hills of Pokhara can wait for morning.\nPut the screen to sleep, too.",
-                        "One last save, then lights out.\nGood night, Jagdish.",
+                        "One last save, then lights out.\nGood night, {name}.",
                     ][(npt / 600 % 3) as usize]
                         .to_string(),
                     Notice::Film => {
@@ -462,7 +462,8 @@ impl Reminders {
                 gtk_image_set_from_pixbuf(self.img, sub);
             }
             g_object_unref(sub);
-            let text=format!("<span foreground='#ffbfdb' size='x-large'><b>{}</b></span>\n\n{}\n\n<span foreground='#c4bcff'>LUNA    ·    {} s</span>",kind.title(),msg,kind.duration().saturating_sub(start.elapsed().as_secs()));
+            let escaped=name.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;");
+            let text=format!("<span foreground='#ffbfdb' size='x-large'><b>{}</b></span>\n\n{}\n\n<span foreground='#c4bcff'>{}    ·    {} s</span>",kind.title().replace("{name}", &escaped),msg.replace("{name}", &escaped), CAST[who],kind.duration().saturating_sub(start.elapsed().as_secs()));
             gtk_label_set_markup(self.label, c(&text).as_ptr());
             gtk_widget_show_all(self.win);
             let window = gtk_widget_get_window(self.win);
@@ -479,7 +480,8 @@ impl Reminders {
 extern "C" fn remind(_: P) -> i32 {
     unsafe {
         let p = &mut *pet();
-        p.reminders.update(p.sheet);
+        p.refresh_circle();
+        p.reminders.update(p.sheet, &p.life.name, p.circle.profile.who);
     }
     1
 }

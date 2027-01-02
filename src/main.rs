@@ -155,7 +155,10 @@ include!("behavior.rs");
 include!("reminders.rs");
 include!("play.rs");
 include!("explore.rs");
+include!("circle.rs");
+include!("scenes.rs");
 struct Pet {
+    circle: Circle,
     explorer: Explorer,
     play: Play,
     reminders: Reminders,
@@ -314,6 +317,25 @@ extern "C" fn choose(_: P, data: P) {
     unsafe {
         let p = &mut *pet();
         let n = data as usize;
+        p.circle.scene = None;
+        if n == 38 {
+            if !p.circle.open() { p.life.say(p.win, "Check the lounge window or Python installation.", true); }
+            return;
+        }
+        if (39..=41).contains(&n) {
+            if p.life.focus.is_some() || p.life.game.is_some() || p.life.power == Power::Low
+                || automatic_bedtime(nepal(), false) {
+                p.life.say(p.win, "Try after study, chase or rest.", true);
+                return;
+            }
+            let window = if n==41 { 0 } else if let Some((id,_))=active_rect() { id } else {
+                p.life.say(p.win, "Select a normal window first.", true);
+                return;
+            };
+            p.sleep=false;
+            p.circle.scene=Some(Scene {kind:n,window,start:Instant::now()});
+            return;
+        }
         p.active = Instant::now();
         p.step = 0;
         p.action = 0;
@@ -419,6 +441,7 @@ extern "C" fn choose(_: P, data: P) {
             }
             16 => {
                 p.sleep = false;
+                p.circle.start_hour = hour() as usize;
                 p.life.focus = Some(Instant::now() + Duration::from_secs(1500));
                 p.life.say(p.win, "25 minutes of quiet study.", true)
             }
@@ -451,9 +474,10 @@ extern "C" fn choose(_: P, data: P) {
             }
             20 => {
                 p.sleep = false;
+                p.circle.record(Moment::Meal);
                 p.life.snacks += 1;
                 let (row, msg) = match p.life.snacks {
-                    1 => (4, "Snack time! Thank you."),
+                    1 => (4, SNACK[p.circle.profile.who]),
                     2 => (6, "One more little bite?"),
                     _ => (7, "Full tummy. Time for a nap!"),
                 };
@@ -514,6 +538,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
         let p = &mut *pet();
         let mut b = 0;
         gdk_event_get_button(e, &mut b);
+        p.circle.scene = None;
         p.play.start(0);
         p.frame = 999;
         display(p, 0);
@@ -548,6 +573,8 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             gdk_event_get_root_coords(e, &mut x, &mut y);
             p.sleep = false;
             p.explorer.goal = None;
+            p.circle.record(Moment::Pat);
+            if p.life.focus.is_none() { p.life.say(w,PETTED[p.circle.profile.who],false); }
             p.action = 3;
             p.step = 0;
             gtk_window_begin_move_drag(w, 1, x as i32, y as i32, gdk_event_get_time(e));
@@ -567,6 +594,9 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 gtk_menu_shell_append(m, head);
                 child
             };
+            let lounge = gtk_menu_item_new_with_label(c("Companions · profile & chat…").as_ptr());
+            on(lounge, "activate", choose as P, 38usize as P);
+            gtk_menu_shell_append(m, lounge);
             let tricks = submenu("Tricks");
             let reminders = submenu("Reminders");
             let options = submenu("Preferences");
@@ -596,12 +626,15 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                         "Follow my mouse"
                     },
                 ),
+                (39, "Perch on active window"),
+                (40, "Peek beside active window"),
+                (41, "Climb screen edge"),
                 (28, "Eat a word"),
                 (27, "Dance"),
                 (26, "Spin"),
                 (29, "Bounce"),
                 (30, "Look around"),
-                (32, "Preview angry Luna"),
+                (32, "Preview scrolling alert"),
                 (
                     31,
                     if p.reminders.voice {
@@ -699,7 +732,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 let item = gtk_menu_item_new_with_label(c(label).as_ptr());
                 on(item, "activate", choose as P, n as P);
                 let dest = match n {
-                    3..=8 | 26..=30 => tricks,
+                    3..=8 | 26..=30 | 39..=41 => tricks,
                     22..=24 | 31..=33 | 37 => reminders,
                     35 | 11 | 13 | 18 | 19 => options,
                     _ => m,
@@ -721,7 +754,7 @@ extern "C" fn close_pet(_: P, _: P, _: P) -> i32 {
 }
 fn main() {
     unsafe {
-        use std::os::unix::{ffi::OsStrExt, io::AsRawFd};
+        use std::os::unix::io::AsRawFd;
         let home = PathBuf::from(env::var_os("HOME").unwrap());
         let root = env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
@@ -737,12 +770,15 @@ fn main() {
             eprintln!("Luna needs an X11 desktop.");
             std::process::exit(1)
         }
-        let path = env::current_exe().unwrap().with_file_name("luna.png");
-        let filename = CString::new(path.as_os_str().as_bytes()).unwrap();
-        let sheet = gdk_pixbuf_new_from_file_at_scale(filename.as_ptr(), 8 * W, 11 * H, 0, nil());
+        let mut circle = Circle::new(&dir);
+        let mut sheet = load_cast(&circle.path(&circle.profile));
         if sheet.is_null() {
-            panic!("Cannot load {:?}", path)
+            circle.profile.who=0;
+            circle.journal=Journal::read(&dir.join("memory-0"));
+            sheet=load_cast(&circle.path(&circle.profile));
         }
+        if sheet.is_null() { panic!("Cannot load luna.png"); }
+        circle.save();
         let w = gtk_window_new(0);
         gtk_window_set_title(w, c("Luna Fox").as_ptr());
         gtk_window_set_decorated(w, 0);
@@ -780,6 +816,7 @@ fn main() {
         };
         gtk_window_move(w, x, y);
         let mut p = Box::new(Pet {
+            circle,
             explorer: Explorer::new(&s),
             play: Play::new(&s),
             reminders: Reminders::new(dir.join("reminders")),
@@ -813,11 +850,16 @@ fn main() {
         on(w, "button-press-event", press as P, nil());
         display(&mut p, 0);
         gtk_widget_show_all(w);
-        p.life.say(w, greeting(hour()), false);
+        p.life.name = p.circle.profile.name.clone();
+        p.life.say(w, p.circle.hello(), false);
         tick(nil());
         g_timeout_add(250, remind, nil());
         gtk_main();
         p.reminders.persist();
+        if let Some(mut child) = p.circle.lounge.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 #[test]

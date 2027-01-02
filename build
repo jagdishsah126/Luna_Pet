@@ -1,5 +1,6 @@
 #!/bin/bash
 set -eu
+/usr/bin/python3 cast.py .
 libs=()
 for lib in gtk-3 gdk-3 gdk_pixbuf-2.0 gobject-2.0 glib-2.0 cairo X11; do libs+=(-C "link-arg=-l:lib$lib.so.0"); done
 libs=( "${libs[@]/libX11.so.0/libX11.so.6}" )

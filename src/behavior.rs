@@ -26,9 +26,9 @@ unsafe fn hour() -> i32 {
 }
 fn greeting(h: i32) -> &'static str {
     match h {
-        5..=11 => "Good morning, Jagdish!",
+        5..=11 => "Good morning, {name}!",
         12..=16 => "Ready for a little adventure?",
-        17..=21 => "Good evening, Jagdish!",
+        17..=21 => "Good evening, {name}!",
         _ => "A quiet night together.",
     }
 }
@@ -71,6 +71,7 @@ fn steer(x: i32, y: i32, dx: i32, dy: i32, r: Rect) -> (i32, i32) {
     )
 }
 struct Life {
+    name: String,
     bubble: P,
     label: P,
     until: Instant,
@@ -108,6 +109,7 @@ impl Life {
         }
         g_object_unref(css);
         Self {
+            name: String::new(),
             bubble,
             label,
             until: t,
@@ -133,7 +135,7 @@ impl Life {
         if !force && (!self.chat || self.level == 0) {
             return;
         }
-        gtk_label_set_text(self.label, c(msg).as_ptr());
+        gtk_label_set_text(self.label, c(&msg.replace("{name}", &self.name)).as_ptr());
         gtk_widget_show_all(self.bubble);
         gdk_window_set_pass_through(gtk_widget_get_window(self.bubble), 1);
         let (mut x, mut y, mut a, mut b) = (0, 0, 0, 0);
@@ -174,7 +176,9 @@ impl Pet {
             if t >= end {
                 self.life.focus = None;
                 self.active = t;
-                self.react(4, "Study session done! Stretch a little.", true);
+                self.circle.record(Moment::Study);
+                let total=self.circle.journal.data[3];
+                self.react(4, &format!("Session {} together! Stretch a little.",total), true);
             } else {
                 display(self, if (end - t).as_secs() % 10 == 0 { 2 } else { 0 });
                 return Some(500);
@@ -200,6 +204,7 @@ impl Pet {
         }
         if let Some(end) = self.life.game {
             if t >= end {
+                self.circle.record(Moment::Chase);
                 self.life.game = None;
                 self.active = t;
                 self.react(
@@ -239,12 +244,14 @@ impl Pet {
         // screen, or start a spontaneous reaction during automatic bedtime.
         // This does not change the persisted mode, manual sleep, or reminders.
         if automatic_bedtime(npt, self.play.kind != 0) {
+            self.circle.scene=None;
             self.explorer.goal = None;
             self.life.nap = false;
             display(self, Notice::Bed.pose(self.step));
             self.step = self.step.wrapping_add(1);
             return Some(370);
         }
+        if let Some(delay) = self.scene_tick(x,y) { return Some(delay); }
         if let Some(delay) = self.curiosity(x, y, mx, my) {
             return Some(delay);
         }
@@ -274,7 +281,8 @@ impl Pet {
             self.life.strokes = 0
         }
         if self.life.strokes >= 105 {
-            self.react(6, "More ear scratches, please!", false)
+            self.circle.record(Moment::Pat);
+            self.react(6, PETTED[self.circle.profile.who], false)
         } else if speed > 220 && dx.abs() < 130 && dy.abs() < 140 {
             self.react(4, "Whoa!", false)
         } else if speed > 0 && age >= 35 {
@@ -288,15 +296,23 @@ impl Pet {
                 25
             });
             if visit % 4 != 3 {
-                self.play.start([3, 2, 1, 4, 5, 2, 3, 1][visit % 8]);
+                let list = HOBBIES[self.circle.profile.who];
+                match self.circle.journal.mood() {
+                    "Sleepy" => self.react(5, "A little rest, {name}?", false),
+                    "Restless" => self.play.start(4),
+                    "Delighted" => self.play.start(2),
+                    "Curious" if visit%2==0 => self.play.start(5),
+                    "Quiet" => self.react(7, "A quiet moment together.", false),
+                    _ => self.play.start(list[(visit+visit/4)%list.len()]),
+                }
                 return Some(35);
             }
             let choices = [
                 (8, "What are we exploring?"),
                 (6, "A little break?"),
-                (7, "Thinking fox thoughts…"),
+                (7, "Thinking little thoughts…"),
                 (4, "A tiny stretch!"),
-                (3, "Hi, Jagdish!"),
+                (3, "Hi, {name}!"),
             ];
             let (row, msg) = choices[self.life.visits % choices.len()];
 
