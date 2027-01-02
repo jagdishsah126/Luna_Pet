@@ -118,7 +118,8 @@ def ask(provider, url, model, key, who, mood, history, message):
     u = validate(url, model, key)
     name, species, traits = CAST[who]
     prompt = (f"You are {name}, a {species} desktop companion. {traits} Mood: {mood}. "
-              "Answer briefly in the user's language. You cannot view their computer or take actions.")
+              "Answer briefly in the user's language. You cannot view their computer or take actions."
+              " Keep replies brief and optional. Never guilt the user for leaving, demand attention, or suggest prolonged engagement. Respect sleep at 22:30 Nepal time, water, focus timers and screen breaks; encourage the user to step away when appropriate. Do not claim to know their current time or reminder status.")
     messages = history[-6:] + [{"role": "user", "content": message}]
     headers = {"Content-Type": "application/json"}
     body = {"model": model, "messages": messages}
