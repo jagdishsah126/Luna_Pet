@@ -11,7 +11,7 @@ Luna began as an offline animated Himalayan fox. Today the project has independe
 | Edition | Version | Download | Source & setup |
 | --- | --- | --- | --- |
 | Linux Mint XFCE · X11 · x86-64 | **1.4.2 stable** | [Debian package](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/SHA256SUMS) | [laptop branch](https://github.com/jagdishsah126/Luna_Pet/tree/laptop) |
-| Linux Mint XFCE · X11 · x86-64 | **2.0 beta 2** | [Tested Debian package](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/blob/linux-v2/preview/SHA256SUMS) | [linux-v2 branch](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2) |
+| Linux Mint XFCE · X11 · x86-64 | **2.0 beta 3** | [Tested Debian package](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta3_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/blob/linux-v2/preview/SHA256SUMS) | [linux-v2 branch](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2) |
 | Android 8+ | **1.2.4 stable** | [Signed APK](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.4.apk) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/blob/mobile/downloads/SHA256SUMS) | [mobile branch](https://github.com/jagdishsah126/Luna_Pet/tree/mobile) |
 | Android 8+ | **2.0 beta** | [Preview build workflow](https://github.com/jagdishsah126/Luna_Pet/actions/workflows/mobile.yml) | [Beta guide](https://github.com/jagdishsah126/Luna_Pet/tree/mobile#new-in-20-beta-android-8) |
 
@@ -30,6 +30,7 @@ The Android 1.2.4 APK is archived on the mobile branch, not published as a separ
 | Water, study, bedtime and viewing reminders | Yes | Yes | Yes | Yes |
 | 25-minute focus sessions | Yes | Yes | Yes | Yes |
 | Mouse pursuit and optional visual exploration | Yes | Yes | — | — |
+| Size 60–200% and movement speed 50–200% | — | Yes | — | — |
 | Touchscreen garden and edge perch | — | — | Yes | Yes |
 | Nepal BS notification date and sky scene | — | — | Yes | Yes |
 | Multiple companions and imported portraits | — | Four bundled, guest + two private slots | — | Six bundled + guests |
@@ -55,7 +56,7 @@ Chat works offline by default. Optional OpenAI, Gemini-compatible, Anthropic and
 
 ## First launch
 
-**Linux:** Install the Debian package and launch Luna Fox from the applications menu. Right-click for movement, tricks, study mode and preferences. The optional YouTube lecture pass temporarily excludes recognized YouTube titles from the social timer. Automatic exploration rests from 22:30 to 05:59 Nepal time. Linux V2 also offers the companion lounge, window interaction, mood and friendship journals and optional local or remote chat.
+**Linux:** Install the Debian package and launch Luna Fox from the applications menu. Right-click for movement, tricks, study mode and preferences. The optional YouTube lecture pass temporarily excludes recognized YouTube titles from the social timer. Automatic exploration rests from 22:30 to 05:59 Nepal time. Linux V2 also offers the companion lounge, window interaction, mood and friendship journals and optional local or remote chat. Right-click to change size (60–200%) and movement speed (50–200%).
 
 **Android:** Install the stable APK or separate beta preview. Garden works without special permissions. To float over other apps, open Home, tap Start, grant overlay permission, then return and tap Start again. Usage Access, notifications and Instagram gesture assistance are optional. On Android 2.0, Friends and offline chat can be used independently of the floating overlay.
 
@@ -66,7 +67,7 @@ Linux and Android reminders use local rules. Optional Linux screen sampling and 
 ## Development and release status
 
 - [Laptop source and build instructions](https://github.com/jagdishsah126/Luna_Pet/tree/laptop): Rust / GTK 3; Linux package tested in a virtual XFCE session.
-- [Linux 2.0 beta source](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2): Rust / GTK 3 and an on-demand Python GTK lounge; [beta 2 refinement](https://github.com/jagdishsah126/Luna_Pet/commit/9b8f31b53bae565c8541f5439b8020c6db674565) and [successful package CI](https://github.com/jagdishsah126/Luna_Pet/actions/runs/53282533195).
+- [Linux 2.0 beta source](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2): Rust / GTK 3 and an on-demand Python GTK lounge; [beta 3 size and speed update](https://github.com/jagdishsah126/Luna_Pet/commit/16cfbf7bbb114a05c2f678ea4144a9d25fe4cc2c) and [successful package CI](https://github.com/jagdishsah126/Luna_Pet/actions/runs/53283693179).
 - [Mobile source and build instructions](https://github.com/jagdishsah126/Luna_Pet/tree/mobile): Kotlin / native Android; automated rule tests and preview APK build checks.
 - [Android 2.0 refinement commit](https://github.com/jagdishsah126/Luna_Pet/commit/e46210aaca5314f4d33cdc82d6299d31f9042755) and [its CI run](https://github.com/jagdishsah126/Luna_Pet/actions/runs/53280186114).
 - Physical Linux desktop and Android device testing, provider integration testing and owner-signed 2.0 release verification remain outstanding.
