@@ -20,6 +20,19 @@ fun Context.launch(action:String="start"){
 }
 class Boot:BroadcastReceiver(){
  override fun onReceive(c:Context,i:Intent){
+ if (i.action == "luna.RESTORE") {
+    if (!c.keepCard()) return
+    // Let Android finish removing the old card before reusing its ID.
+    val pending = goAsync()
+    Handler(Looper.getMainLooper()).postDelayed({
+        try {
+            if (c.keepCard()) c.syncCard()
+        } finally {
+            pending.finish()
+        }
+    }, 650L)
+    return
+ }
  if(i.action=="luna.COMPACT" || i.action=="luna.SCENE")
     c.prefs().edit().putBoolean("scene",i.action=="luna.SCENE").apply()
  c.syncCard()
@@ -136,7 +149,7 @@ class Home:Activity(){
  text("Notification",22,"FFC2DA")
  toggle("Keep notification when Luna rests","keepCard",p.getBoolean("bsDate",true))
  toggle("Show BS date in Luna’s notification","bsDate",true)
- text("The date follows Nepal time. Expand the notification to switch between Compact and Show scene. Luna saves this choice.")
+ text("When enabled, Luna restores the notification after a swipe. The date follows Nepal time. Expand the notification to switch between Compact and Show scene. Luna saves this choice.")
  toggle("Surprise tricks","tricks",true)
  button("Show me a trick"){start("trick")}
  button("Give Luna a snack"){start("snack")}

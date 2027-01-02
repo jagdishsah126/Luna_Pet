@@ -77,6 +77,7 @@ fun Context.skyNotification(phase: Int, date: String?, day: Long, open: PendingI
         .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon),
             if(show) "Compact" else "Show scene", switch).build())
         .setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true)
+    if (keepCard()) builder.setDeleteIntent(cardIntent("luna.RESTORE"))
     if(show) {
         val style = Notification.BigPictureStyle().bigPicture(scene).setSummaryText(subtitle)
         if(android.os.Build.VERSION.SDK_INT >= 31) style.showBigPictureWhenCollapsed(true)
