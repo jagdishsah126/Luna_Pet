@@ -131,6 +131,7 @@ class Fox:Service(){
  override fun onStartCommand(intent:Intent?,flags:Int,id:Int):Int{
  if(intent?.action=="stop"||!Settings.canDrawOverlays(this)){
  if(intent?.action=="stop")p.edit().putBoolean("boot",false).apply()
+ if(keepCard()) stopForeground(STOP_FOREGROUND_DETACH)
  stopSelf();return START_NOT_STICKY}
  if(!live){
  prepare();gestures();card.addView(face,dp(86),dp(94));card.addView(msg)
@@ -306,6 +307,6 @@ class Fox:Service(){
  override fun onConfigurationChanged(c:android.content.res.Configuration){super.onConfigurationChanged(c);dragging=false;target=null;move()}
  override fun onDestroy(){
  h.removeCallbacksAndMessages(null);if(live){save();hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
- Reels.connected?.cancel();voice?.shutdown();voice=null;live=false;super.onDestroy()
+ Reels.connected?.cancel();voice?.shutdown();voice=null;live=false;syncCard();super.onDestroy()
  }
 }

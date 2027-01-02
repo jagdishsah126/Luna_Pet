@@ -3,6 +3,10 @@ package np.com.jagdishsah.luna.play
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.graphics.*
 
 private val skies = listOf(
@@ -63,11 +67,48 @@ fun Context.skyNotification(phase: Int, date: String?, day: Long, open: PendingI
     }
     val x = if (phase == 3) 2*96 else 0
     canvas.drawBitmap(Art.get(this), Rect(x,0,x+96,104), Rect(270,76,450,271), ink)
-    return Notification.Builder(this,"fox")
+    val show = prefs().getBoolean("scene",true)
+    val switch = cardIntent(if(show) "luna.COMPACT" else "luna.SCENE")
+    val builder = Notification.Builder(this,"fox")
         .setSmallIcon(applicationInfo.icon)
         .setLargeIcon(BitmapFactory.decodeResource(resources,applicationInfo.icon))
         .setColor(color(sky[3])).setShowWhen(false)
         .setContentTitle(title).setContentText(subtitle)
-        .setStyle(Notification.BigPictureStyle().bigPicture(scene).setSummaryText(subtitle))
-        .setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true).build()
+        .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon),
+            if(show) "Compact" else "Show scene", switch).build())
+        .setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true)
+    if(show) {
+        val style = Notification.BigPictureStyle().bigPicture(scene).setSummaryText(subtitle)
+        if(android.os.Build.VERSION.SDK_INT >= 31) style.showBigPictureWhenCollapsed(true)
+        builder.setStyle(style)
+    }
+    return builder.build()
+}
+
+fun Context.keepCard() = prefs().getBoolean("keepCard",prefs().getBoolean("bsDate",true))
+
+private fun Context.cardIntent(action: String) = PendingIntent.getBroadcast(
+    this, 0, Intent(this, Boot::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE
+)
+
+fun Context.syncCard() {
+    val nm = getSystemService(NotificationManager::class.java)!!
+    val alarms = getSystemService(AlarmManager::class.java)!!
+    val tick = cardIntent("luna.REFRESH")
+    val now = System.currentTimeMillis()
+    if (keepCard()) {
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextSkyChange(now), tick)
+    } else {
+        alarms.cancel(tick)
+        if (!Fox.live) {
+            nm.cancel(1)
+            return
+        }
+    }
+    nm.createNotificationChannel(NotificationChannel("fox","Luna",NotificationManager.IMPORTANCE_LOW))
+    if (!nm.areNotificationsEnabled()) return
+    val day = nepalDay(now)
+    val date = if (prefs().getBoolean("bsDate",true)) bsDate(day) else null
+    val open = PendingIntent.getActivity(this,0,Intent(this,Home::class.java),PendingIntent.FLAG_IMMUTABLE)
+    nm.notify(1,skyNotification(skyPhase(now),date,day,open))
 }

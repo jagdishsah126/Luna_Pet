@@ -114,3 +114,8 @@ fun skyPhase(now: Long): Int = when (Math.floorMod(now / 60000L + 345L, 1440L) /
     in 17L..19L -> 2
     else -> 3
 }
+
+fun nextSkyChange(now: Long): Long {
+    val midnight = nepalDay(now) * 86400000L - 345L * 60000L
+    return listOf(5, 12, 17, 20, 24).map { midnight + it * 3600000L }.first { it > now }
+}

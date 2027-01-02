@@ -20,6 +20,9 @@ fun Context.launch(action:String="start"){
 }
 class Boot:BroadcastReceiver(){
  override fun onReceive(c:Context,i:Intent){
+ if(i.action=="luna.COMPACT" || i.action=="luna.SCENE")
+    c.prefs().edit().putBoolean("scene",i.action=="luna.SCENE").apply()
+ c.syncCard()
  if(i.action==Intent.ACTION_BOOT_COMPLETED&&c.prefs().getBoolean("boot",false)&&Settings.canDrawOverlays(c))c.launch()
  }
 }
@@ -102,7 +105,7 @@ class Home:Activity(){
  state=text("",15,"D9C5FF")
  button("Start floating Luna",true){if(Settings.canDrawOverlays(this)){start("start");if(Build.VERSION.SDK_INT<33||checkSelfPermission("android.permission.POST_NOTIFICATIONS")==0)moveTaskToBack(true)}else start("start")}
  text("Allow display over other apps, then return and tap Start. Drag to move, tap to wave, double-tap to jump or hold to open controls.")
- button("Stop Luna"){p.edit().putBoolean("boot",false).apply();stopService(Intent(this,Fox::class.java));recreate()}
+ button("Stop floating Luna"){p.edit().putBoolean("boot",false).apply();if(Fox.live) launch("stop") else stopService(Intent(this,Fox::class.java));recreate()}
 
  text("On other apps",20,"FFC2DA")
  choices(listOf("Explore","Perch","Stay"),p.getInt("motion",if(p.getBoolean("walk",true))0 else 2)){n->
@@ -130,8 +133,10 @@ class Home:Activity(){
  toggle("Faster adventures","fast")
  toggle("Battery saver","eco",true)
  toggle("Start after reboot","boot")
+ text("Notification",22,"FFC2DA")
+ toggle("Keep notification when Luna rests","keepCard",p.getBoolean("bsDate",true))
  toggle("Show BS date in Luna’s notification","bsDate",true)
- text("Uses Nepal time while floating Luna is running.")
+ text("The date follows Nepal time. Expand the notification to switch between Compact and Show scene. Luna saves this choice.")
  toggle("Surprise tricks","tricks",true)
  button("Show me a trick"){start("trick")}
  button("Give Luna a snack"){start("snack")}
@@ -164,7 +169,12 @@ class Home:Activity(){
  fun add(v:View,height:Int=-2){body.addView(v,LinearLayout.LayoutParams(-1,height).apply{bottomMargin=dp(9)})}
  fun text(s:String,size:Int=15,tint:String="D1CBE5")=TextView(this).apply{text=s;textSize=size.toFloat();gravity=Gravity.CENTER;setTextColor(color(tint));setPadding(0,dp(4),0,dp(4))}.also{add(it)}
  fun button(s:String,primary:Boolean=false,act:()->Unit){add(Button(this).apply{text=s;isAllCaps=false;textSize=16f;background=round(if(primary)"FFC2DA" else "35314E");setTextColor(color(if(primary)"241831" else "FFF2FB"));setOnClickListener{act()}},dp(53))}
- fun toggle(s:String,key:String,default:Boolean=false){add(Switch(this).apply{text=s;textSize=16f;minHeight=dp(49);isChecked=p.getBoolean(key,default);setOnCheckedChangeListener{_,v->p.edit().putBoolean(key,v).apply()}})}
+ fun toggle(s:String,key:String,default:Boolean=false){add(Switch(this).apply{text=s;textSize=16f;minHeight=dp(49);isChecked=p.getBoolean(key,default);setOnCheckedChangeListener{_,v->p.edit().putBoolean(key,v).apply()
+ if(key=="keepCard" || key=="bsDate"){
+    if(key=="keepCard" && v && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+       requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),1)
+    syncCard()
+ }}})}
  fun settings(action:String){try{startActivity(Intent(action,Uri.parse("package:$packageName")))}catch(_:Exception){startActivity(Intent(action))}}
  fun start(a:String){
  if(!Settings.canDrawOverlays(this)){settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);return}
@@ -182,6 +192,13 @@ class Home:Activity(){
  }
 
  override fun onSaveInstanceState(out:Bundle){out.putInt("tab",tab);super.onSaveInstanceState(out)}
- override fun onResume(){super.onResume();open=true;h.post(redraw)}
+ override fun onResume(){super.onResume()
+ if(!p.contains("keepCard")) p.edit().putBoolean("keepCard",p.getBoolean("bsDate",true)).apply()
+ if(keepCard() && Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0 && !p.getBoolean("asked",false)){
+    p.edit().putBoolean("asked",true).apply()
+    requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),1)
+ }
+ syncCard()
+ open=true;h.post(redraw)}
  override fun onPause(){open=false;h.removeCallbacks(redraw);super.onPause()}
 }
