@@ -1,6 +1,22 @@
-# Luna Play Android 1.2.0
+# Luna Play Android 2.0 beta · mobile branch
 
-[Download Luna-Fox-Android-1.2.0.apk](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.0.apk) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Stable Android 1.2.4 APK](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.4.apk) · [Stable APK checksums](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+
+## New in 2.0 beta (Android 8+)
+
+Luna remains the default. Open **Friends** to switch between six built-in companions: Luna (fox), Pipal (red panda), Tara (moon rabbit), Kalo (cat), Alya (original silver-haired chibi interpretation with occasional Russian phrases), and Mahiru Shiina (original golden-haired chibi interpretation with gentle replies). The latter two are unofficial fan interpretations of the requested fictional characters, not assets from their shows or recordings of their actors. New art is rendered with Android Canvas, animating the existing pose IDs; no sprite downloads or heavy graphics framework.
+
+- The chosen companion appears in the floating overlay, Home, Garden, reminder cards and the expanded notification. Each keeps separate local mood meters, friendship, pats, snacks, finds, completed study sessions and chat counts. Study hours are learned from completed focus sessions; switching during focus preserves the original study companion.
+- Edit your owner name and optional birthday. Blank names become “friend.” Optional soft click reaction tones are off by default and pause during focus, low power, and Nepal bedtime. Existing movement, reminders, notification date, Usage Access and optional Reel gesture controls are retained. Android has no X11 window geometry, so Linux window-perching is represented by the existing safe edge mode, not screen capture.
+- Import up to 12 named PNG/JPEG portrait guests (8 MB, 4096 pixels per side maximum). Each receives its own local portrait, counters and memory. Portraits are scaled locally and bob/flip as a unit, not a full sprite animation. Removed portraits no longer appear; their historical counters remain local. No outside art is copied into the source.
+- **Friends → Chat** starts with offline keyword replies. Optional OpenAI, Gemini-compatible, Anthropic and custom HTTPS Chat Completions connections support a user-supplied model ID and key. Other protocols need a compatible gateway. Local HTTP/Ollama endpoints are not enabled on mobile. Select a trusted endpoint first; every remote Send confirms the host. The app sends the typed message, character description and mood, plus up to three previous exchanges, but no device activity, birthday, name, screen contents or app history. API keys never enter preferences or the repository, and are cleared when switching providers/endpoints or leaving the foreground chat. Changing a key or model clears prior exchanges. Remote requests use bounded output, response size, connect/read and wall-clock timeouts, cancellation and offline fallback. Fees and provider retention may apply. Optional read-aloud uses an available installed offline English device voice; it does not imitate an actor's voice.
+- Android 2.0 adds INTERNET permission for the explicit optional chat path only. HTTPS is required, redirects rejected, and cleartext disabled. The overlay and local reminders never contact a model, and no tracking or background chat is added.
+
+### Safe installation during beta
+
+The source on the existing `mobile` branch has version 2.0.0, but the official 1.2.4 download remains untouched. An in-place upgrade needs the original release signing key. Do **not** uninstall the stable app to get around a signature mismatch. The CI preview uses a separate application ID, `np.com.jagdishsah.luna.play.preview`, with an explicitly disposable signing key, and is available in the latest successful Actions run's artifact. This preview can be installed alongside the stable app, with separate preferences; only run one floating overlay at a time. Preview keys are not a stable upgrade path and may vary per build. The original signed 2.0 upgrade must be built by the owner using the original signing key. Physical Android testing is still pending.
+
+## Previous Android 1.2 features (retained)
 
 ## Luna Play 1.2.0 · Android 8 and later
 
@@ -11,7 +27,7 @@ Install over Luna Play 1.1.0 without uninstalling. The original Luna Fox 1.0 is 
 - **Settings** includes a smaller size, faster adventures and a snack button. Try feeding her a momo.
 - **Care** groups focus, study and reminder controls. Focus and low battery trigger edge mode.
 
-No new permissions. On-device testing is pending. The app does not inspect the contents of other apps to find flowers or hearts.
+In the 1.2 release no new permissions were added; 2.0 adds Internet for explicit optional chat. On-device testing is pending. The app does not inspect the contents of other apps to find flowers or hearts.
 
 ## Vivo T2x 5G · Android 13
 
@@ -30,11 +46,11 @@ Open Luna Play → Home → Start floating Luna. Allow display over other apps f
 
 The pet sleeps after 90 seconds without touching her and gets sleepy after 22:30 in Nepal. She reacts to charging and low battery. Water and study intervals count unlocked screen time while Luna runs. At 30 minutes water appears for 8 seconds, and at 60 minutes a combined water and study card appears for 10 seconds. The cards have no skip button, but do not lock the phone. The 24 quotes rotate across 240 combinations with practice prompts. Sleep reminders run from 22:30 to 05:50 Nepal time at ten-minute intervals, while unlocked. Focus is a separate 25-minute timer. No lock-screen alerts.
 
-Manual movie mode counts all active time until switched off. For automatic estimates, enable Track social and movie time and grant Usage Access in Android settings. Luna samples the foreground app about every five seconds. The full package list is in src/Rules.kt. Brave, YouTube and selected players count even when browsing or paused. Unsupported apps and background playback can be missed. A 30-second card appears per two hours, with the viewing day resetting at 06:00 Nepal time. Instagram, Facebook, YouTube, TikTok, X and Reddit share one continuous 30-minute limit. Disable automatic tracking and revoke Usage Access if you do not want this feature. The app has no internet permission and does not save app names, page addresses or history. It saves local settings, counters, position and timer progress.
+Manual movie mode counts all active time until switched off. For automatic estimates, enable Track social and movie time and grant Usage Access in Android settings. Luna samples the foreground app about every five seconds. The full package list is in src/Rules.kt. Brave, YouTube and selected players count even when browsing or paused. Unsupported apps and background playback can be missed. A 30-second card appears per two hours, with the viewing day resetting at 06:00 Nepal time. Instagram, Facebook, YouTube, TikTok, X and Reddit share one continuous 30-minute limit. Disable automatic tracking and revoke Usage Access if you do not want this feature. The local tracking path does not contact the internet or save app names, page addresses or history. (1.x had no Internet permission.) It saves local settings, counters, position and timer progress.
 
 ## Changes in 1.1
 
-Version 1.1 introduced a separate app ID and signature from 1.0. Settings from 1.0 do not transfer. This build has no Internet permission. The timer uses Android usage events, not screen contents. Time includes paused video or messaging within a supported app. Switching among supported apps keeps the streak. Leaving the group, locking, or restarting the service resets it. Device-specific delays and multitasking may affect detection.
+Version 1.1 introduced a separate app ID and signature from 1.0. Settings from 1.0 do not transfer. The historical 1.1 build had no Internet permission. The timer uses Android usage events, not screen contents. Time includes paused video or messaging within a supported app. Switching among supported apps keeps the streak. Leaving the group, locking, or restarting the service resets it. Device-specific delays and multitasking may affect detection.
 
 1. Enable Track social and movie time and grant Usage Access. Preview angry Luna to test voice and display. The 15-second alert shakes a large fox on a red card. Spoken scolding uses an installed offline English text-to-speech voice at the current media volume. It does not change volume or bypass silence settings. Without a compatible voice you still get a visual reminder.
 2. Surprise tricks cycle through spinning, dancing, munching a generated word, leaping, looking around and swaying. Wake Luna with a tap. Automatic tricks pause during focus, reminders, nighttime, low battery and naps. The trick button previews the next action.
@@ -42,9 +58,9 @@ Version 1.1 introduced a separate app ID and signature from 1.0. Settings from 1
 
 ## Rebuild
 
-Use Linux, Java 21, zip and Android SDK platform 35. Set SDK to a directory with android-35/android.jar and android-15/ containing Android Build Tools 35.0.0 (or symlink those directories). In $SDK/kt place Kotlin compiler-embeddable, stdlib and script-runtime 1.9.24, kotlin-reflect 1.6.10, JetBrains annotations 13.0 and trove4j 1.0.20200330 as JARs. Name the stdlib file kotlin-stdlib.jar. Run bash test.sh. Set KEYSTORE to your own keytool-generated keystore and KSPASS to its password in your environment. Run bash build.sh. The APK goes one directory above this folder. No signing key is distributed. A different signing key requires uninstalling the previous build before installation, clearing local settings.
+Use Linux, Java 21, zip and Android SDK platform 35. Set SDK to a directory with android-35/android.jar and android-15/ containing Android Build Tools 35.0.0 (or symlink those directories). In $SDK/kt place Kotlin compiler-embeddable, stdlib and script-runtime 1.9.24, kotlin-reflect 1.6.10, JetBrains annotations 13.0 and trove4j 1.0.20200330 as JARs. Name the stdlib file kotlin-stdlib.jar. Run bash test.sh. Set KEYSTORE to your own keytool-generated keystore and KSPASS to its password in your environment. Run bash build.sh only with the original signing key for an in-place update. For a disposable test key, run PREVIEW=1 bash build.sh to produce a separate-ID preview APK instead. The APK goes one directory above this folder. No signing key is distributed.
 
-Tested JVM scheduling rules and verified the APK signature, manifest, alignment and sprite checksum. A phone is still needed to check UI, voice, permissions, app usage reporting, swipes, reboot behavior and battery use.
+The JVM checks cover scheduling, paths, profile validation, mood bounds, guest-independent rules and HTTPS input validation. CI compiles the Android source, verifies the preview APK signature, alignment, package ID and executable, and checks the previous stable APKs against their checksums. Real-phone UI, voice, provider calls, app permissions, overlays, swipes, reboot and battery usage still require device testing.
 
 ## License
 

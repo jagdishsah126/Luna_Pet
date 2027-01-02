@@ -32,39 +32,38 @@ jobs:
             curl --retry 3 -fsSL "https://repo.maven.apache.org/maven2/$f/$artifact-$version.jar" -o "$sdk/kt/$artifact.jar"
           done
           echo "SDK=$sdk" >> "$GITHUB_ENV"
-      - name: Test behavior and rebuild with a disposable CI key
+      - name: Test behavior and rebuild a separate-ID preview
         run: |
           set -euo pipefail
           bash test.sh
           export KEYSTORE="$RUNNER_TEMP/ci.p12" KSPASS=$(openssl rand -hex 24)
-          keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KSPASS -alias ci -keyalg RSA -validity 1 -dname "CN=CI only"
-          bash build.sh
-      - name: Verify published APK and compare its executable to the rebuild
+          keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KSPASS -alias ci -keyalg RSA -validity 365 -dname "CN=Luna preview only"
+          PREVIEW=1 bash build.sh
+          version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+          file="Luna-Fox-Android-$version-preview.apk"
+          mkdir -p "$RUNNER_TEMP/preview"
+          cp "../$file" "$RUNNER_TEMP/preview/"
+          (cd "$RUNNER_TEMP/preview" && sha256sum "$file" > SHA256SUMS)
+          "$SDK/android-15/aapt" dump badging "../$file" > out/preview-badging.txt
+          grep -F "package: name='np.com.jagdishsah.luna.play.preview'" out/preview-badging.txt
+          grep -F "versionName='$version'" out/preview-badging.txt
+          grep -F "android.permission.INTERNET" out/preview-badging.txt
+          "$SDK/android-15/apksigner" verify --verbose "../$file"
+          "$SDK/android-15/zipalign" -c 4 "../$file"
+          unzip -p "../$file" classes.dex | cmp - out/classes.dex
+          unzip -p "../$file" assets/luna.png | cmp - assets/luna.png
+      - name: Verify existing official stable archive without replacing it
         run: |
           set -euo pipefail
           (cd downloads && sha256sum -c SHA256SUMS)
-          version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          apk="downloads/Luna-Fox-Android-$version.apk"
-          grep -Fq "  Luna-Fox-Android-$version.apk" downloads/SHA256SUMS
-          "$SDK/android-15/aapt" dump badging "$apk" > out/badging.txt
-          grep -F "versionName='$version'" out/badging.txt
+          apk="downloads/Luna-Fox-Android-1.2.4.apk"
+          "$SDK/android-15/aapt" dump badging "$apk" | grep -F "package: name='np.com.jagdishsah.luna.play' versionCode='7' versionName='1.2.4'"
           "$SDK/android-15/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest: d407fed518369ce7f219ac61586a60b39c5a8bb12f0a19ff1b0b139b7cc60df3'
-          unzip -p "$apk" classes.dex | cmp - out/classes.dex
           unzip -p "$apk" assets/luna.png | cmp - assets/luna.png
-  release:
-    if: github.event_name == 'push'
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
+      - name: Upload preview APK for optional side-by-side testing
+        uses: actions/upload-artifact@v4
         with:
-          persist-credentials: false
-      - name: Publish the signed APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view mobile-v1.2.0 >/dev/null 2>&1; then exit 0; fi
-          gh release create mobile-v1.2.0 downloads/Luna-Fox-Android-1.2.0.apk downloads/SHA256SUMS --target "$GITHUB_SHA" --title "Luna Play 1.2.0 · Moonlit Garden" --notes-file CHANGELOG.md
+          name: luna-mobile-v2-preview
+          path: ${{ runner.temp }}/preview/*
+          if-no-files-found: error
+          retention-days: 30

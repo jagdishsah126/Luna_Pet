@@ -9,8 +9,7 @@ import kotlin.math.*
 /** A local touchscreen playground. No gesture or pixel access outside this view. */
 class Garden(c:Context):View(c){
     val brush=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    val sheet=Art.get(c)
-    val src=Rect()
+
     val dst=Rect()
     val heart=Path().apply{
         moveTo(0f,1f)
@@ -76,7 +75,7 @@ class Garden(c:Context):View(c){
             frame=(if(dx>=0)8 else 16)+(t/85%8).toInt()
             if(cat==g){
                 frame=gazePose(dx.toFloat(),dy.toFloat())
-                if(!dragging){mood=mode;goal=null;count++;arrive=t}
+                if(!dragging){mood=mode;goal=null;count++;arrive=t;context.record("find")}
             }
             charm(c,g.x.toFloat(),g.y.toFloat(),half*.43f,mode)
         }else if(t-arrive in 0..1099 && count>0){
@@ -85,11 +84,9 @@ class Garden(c:Context):View(c){
             repeat(6){val a=it*Math.PI/3+u;val d=half*(.7+u)
                 charm(c,cat.x+(cos(a)*d).toFloat(),cat.y+(sin(a)*d).toFloat(),half*.27f*(1-u),mood)}
         }
-        val x=frame%8*96;val y=frame/8*104
-        src.set(x,y,x+96,y+104)
         dst.set(cat.x-half,cat.y-half,cat.x+half,cat.y+half)
         brush.color=Color.WHITE
-        c.drawBitmap(sheet,src,dst,brush)
+        CastArt.draw(context,c,dst,context.character(),frame)
         if(goal!=null||count>0&&t-arrive<1100)postInvalidateDelayed(32)
     }
 }

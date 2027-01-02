@@ -29,6 +29,12 @@ class Fox:Service(){
  val msg by lazy{TextView(this).apply{textSize=17f;gravity=Gravity.CENTER;setTextColor(color("FFF3FB"))}}
  var last=SystemClock.elapsedRealtime()
  var lastInteraction=last
+ var lastPat=0L
+ private var tones:android.media.ToneGenerator?=null
+ private fun sound(){if(!p.getBoolean("petSounds",false)||low||power.isPowerSaveMode||night(minute(System.currentTimeMillis()))||p.getLong("focus",0)>System.currentTimeMillis())return
+ try{val gen=tones?:android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,30).also{tones=it};val tone=when(character().id){"pipal","alya"->android.media.ToneGenerator.TONE_PROP_BEEP2;"tara","mahiru"->android.media.ToneGenerator.TONE_PROP_ACK;else->android.media.ToneGenerator.TONE_PROP_BEEP};gen.startTone(tone,100)}catch(_:RuntimeException){}}
+ var lastWho=""
+ var lastDrift=SystemClock.elapsedRealtime()
  var lastPoll=0L
  var lastSave=0L
  var currentApp=""
@@ -85,8 +91,8 @@ class Fox:Service(){
  var x=0f;var y=0f;var ox=0;var oy=0
  val detector=GestureDetector(this,object:GestureDetector.SimpleOnGestureListener(){
  override fun onDown(e:MotionEvent)=true
- override fun onSingleTapConfirmed(e:MotionEvent):Boolean{play(3);return true}
- override fun onDoubleTap(e:MotionEvent):Boolean{play(4);return true}
+ override fun onSingleTapConfirmed(e:MotionEvent):Boolean{val t=SystemClock.elapsedRealtime();if(t-lastPat>=4000){record("pat");lastPat=t;sound()};play(3);return true}
+ override fun onDoubleTap(e:MotionEvent):Boolean{val t=SystemClock.elapsedRealtime();if(t-lastPat>=4000){record("pat");lastPat=t;sound()};play(4);return true}
  override fun onLongPress(e:MotionEvent){
  val r=Reels.connected
  if(currentApp==Reels.IG&&r!=null&&r.begin()){
@@ -114,11 +120,14 @@ class Fox:Service(){
  private var shownDay = Long.MIN_VALUE
  private var shownPhase = -1
  private var shownDate = false
+ private var shownWho = ""
  private fun refreshDate(now: Long, initial: Boolean = false) {
  val day = nepalDay(now)
  val phase = skyPhase(now)
  val enabled = p.getBoolean("bsDate", true)
- if (!initial && day == shownDay && phase == shownPhase && enabled == shownDate) return
+ val who=character().id
+ if (!initial && day == shownDay && phase == shownPhase && enabled == shownDate && who == shownWho) return
+ shownWho=who
  shownDay = day
  shownPhase = phase
  shownDate = enabled
@@ -140,9 +149,9 @@ class Fox:Service(){
  }
  when(intent?.action){
  "anger"->pending.addFirst(Kind.SCROLL)
- "snack","trick"->{clearTrick();if(intent.action=="snack")trick=1;begin();if(intent.action=="snack")word=listOf("berry","momo","apple","peach").random();previewUntil=SystemClock.elapsedRealtime()+2300;row=0;lastInteraction=SystemClock.elapsedRealtime()}
+ "snack","trick"->{clearTrick();if(intent.action=="snack")trick=1;begin();if(intent.action=="snack"){trick=2;word=character().snack;record("snack")};previewUntil=SystemClock.elapsedRealtime()+2300;row=0;lastInteraction=SystemClock.elapsedRealtime()}
  "preview"->pending.add(Kind.STUDY)
- "focus"->{p.edit().putLong("focus",System.currentTimeMillis()+1500000).apply();play(7)}
+ "focus"->{startFocus();play(7)}
  }
  return START_STICKY
  }
@@ -163,7 +172,8 @@ class Fox:Service(){
  }
  fun angry(){
  if(!p.getBoolean("voice",true))return
- val line=listOf("Jagdish! Enough scrolling! Put the phone down. Now!","Hey, Jagdish! Thirty minutes! Your books miss you. Take a break!","Jagdish! Paws off the screen! Get up and stretch!").random()
+ val name=owner()
+ val line=listOf("$name! Enough scrolling! Put the phone down. Now!","Hey, $name! Thirty minutes! Your books miss you. Take a break!","$name! Put down the screen! Get up and stretch!").random()
  fun speak(){if(ready&&alert==Kind.SCROLL&&p.getBoolean("voice",true))voice?.speak(line,0,null,"luna")}
  if(ready)speak() else {prepare();h.postDelayed({speak()},1700)}
  }
@@ -172,7 +182,8 @@ class Fox:Service(){
  var started=0L
  var word=""
  fun begin(){
- trick=(trick+1)%6;started=SystemClock.elapsedRealtime()
+ val routine=when(character().id){"pipal"->intArrayOf(1,3,0,4,2,5);"tara"->intArrayOf(4,5,3,1,2,0);"kalo"->intArrayOf(4,0,2,5,1,3);"alya"->intArrayOf(4,1,5,3,2,0);"mahiru"->intArrayOf(5,4,1,3,2,0);else->intArrayOf(0,1,2,3,4,5)}
+ trick=if(bond().mood=="Sleepy")5 else routine[(routine.indexOf(trick)+1)%routine.size];started=SystemClock.elapsedRealtime()
  word=listOf("reels","scroll","bugs","code","snack","exam").random()
  }
  fun clearTrick(){
@@ -226,10 +237,10 @@ class Fox:Service(){
  alert=k;until=elapsed+k.secs*1000
  text=when(k){
  Kind.STUDY->{val i=p.getInt("quote",0);p.edit().putInt("quote",(i+1)%240).apply();"Water + study time\n\n"+quote(i)}
- Kind.BED->"My eyes are closing, Jagdish.\nLet’s call it a night."
- Kind.WATER->"Water break\n\nTake a sip, Jagdish."
+ Kind.BED->"My eyes are closing, ${owner()}.\nLet’s call it a night."
+ Kind.WATER->"Water break\n\nTake a sip, ${owner()}."
  Kind.FOCUS->"25 minutes done!\nStretch a little."
- Kind.SCROLL->"JAGDISH! ENOUGH!\n30 minutes already.\nPut the phone down!"
+ Kind.SCROLL->"${owner().uppercase(java.util.Locale.ROOT)}! ENOUGH!\n30 minutes already.\nPut the phone down!"
  Kind.MOVIE->"Two hours of viewing.\nPause and give your eyes a break."
  }
  val box=params(min(dp(340),resources.displayMetrics.widthPixels-dp(24)),-2,true)
@@ -249,6 +260,8 @@ class Fox:Service(){
  if(!awake){pet.visibility=View.INVISIBLE;move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
  if(elapsed-lastPoll>=1000||lastPoll==0L){
  lastPoll=elapsed
+ val who=character().id
+ if(who!=lastWho){lastWho=who;pet.invalidate();face.invalidate()}
  refreshDate(now)
  try{usage(now)}catch(_:SecurityException){currentApp=""}
  val charge=battery.isCharging
@@ -260,7 +273,7 @@ class Fox:Service(){
  val d=day(now)
  if(p.getLong("day",-1)!=d){clock.movie=0;p.edit().putLong("day",d).putLong("movie",0).apply()}
  pending.addAll(clock.step(now,dt,p.getBoolean("manual",false)||movieApp(currentApp),false))
- if(p.getLong("focus",Long.MAX_VALUE)<=now){pending.add(Kind.FOCUS);p.edit().remove("focus").apply()}
+ if(p.getLong("focus",Long.MAX_VALUE)<=now){pending.add(Kind.FOCUS);record("study",p.getString("focus-v2-who",character().id)?:character().id,p.getInt("focus-v2-hour",-1),clearFocus=true)}
  if(elapsed-lastSave>10000){save();lastSave=elapsed}
  if(alert!=null&&elapsed>=until)hide()
  if(alert==null&&pending.isNotEmpty())show(pending.removeFirst(),elapsed)
@@ -274,6 +287,7 @@ class Fox:Service(){
  if(dragging)return 150
  val mode=p.getInt("motion",if(p.getBoolean("walk",true))0 else 2)
  val active=p.getLong("focus",0)>now
+ if(elapsed-lastDrift>=120000){lastDrift=elapsed;record(if(active||low||night(minute(now))||pet.visibility!=View.VISIBLE)"rest" else "idle")}
  val perch=mode==1||active||low
  resize(if(perch)1 else mode)
  if(perch){
@@ -307,6 +321,6 @@ class Fox:Service(){
  override fun onConfigurationChanged(c:android.content.res.Configuration){super.onConfigurationChanged(c);dragging=false;target=null;move()}
  override fun onDestroy(){
  h.removeCallbacksAndMessages(null);if(live){save();hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
- Reels.connected?.cancel();voice?.shutdown();voice=null;live=false;syncCard();super.onDestroy()
+ Reels.connected?.cancel();voice?.shutdown();voice=null;tones?.release();tones=null;live=false;syncCard();super.onDestroy()
  }
 }

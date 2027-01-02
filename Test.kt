@@ -75,4 +75,22 @@ fun main(){
  check(Kind.SCROLL.secs==15)
  println("PASS: cross-app streak, exact 30-minute threshold, unrelated app, lock reset, YouTube only")
  println("PASS: water, study, movie, bedtime, quotes, viewing detection and social break")
+ check(companions.map{it.id}.toSet().size==6)
+ check(companion("alya").name=="Alya"&&companion("mahiru").name=="Mahiru")
+ check(companion("bad").id=="luna")
+ check(ownerName("  मोहन & A  ")=="मोहन & A"&&ownerName("   ")=="friend")
+ check(ownerName("a\u0000b")=="ab")
+ check(validBirthday("02-29")&&!validBirthday("02-30")&&!validBirthday("12-00"))
+ var bonded=Bond();repeat(500){bonded=bonded.event("pat",123)}
+ check(bonded.friendship==12&&bonded.joy==100&&bonded.boredom==0&&bonded.last==123L)
+ repeat(100){bonded=bonded.event("study",456)}
+ check(bonded.energy==0&&bonded.mood=="Sleepy")
+ repeat(100){bonded=bonded.event("rest",789)}
+ check(bonded.energy==100&&bonded.study==100&&bonded.last==456L)
+ check(localReply(companion("alya"),"Friend","study",bonded).contains("Не сдавайся"))
+ check(localReply(companion("mahiru"),"Friend","study",bonded).contains("careful"))
+ for(url in listOf("http://example.org/v1","https://user:pass@host/v1","https://host/v1?key=abc","https://host/v1#fragment","file:///secret","https://host/","https://host:0/v1","https://host\\evil/v1"))check(runCatching{safeEndpoint(url)}.isFailure)
+ check(safeEndpoint("https://example.org/v1/chat/completions").host=="example.org")
+ check(validChatKey("test-key")&&!validChatKey("bad\nkey")&&!validChatKey(""))
+ println("PASS: six companions, profile validation, bounded mood and memories, local personalities, HTTPS transport validation")
 }

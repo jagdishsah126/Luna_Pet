@@ -21,7 +21,7 @@ fun Context.skyNotification(phase: Int, date: String?, day: Long, open: PendingI
     val weekday = java.time.LocalDate.ofEpochDay(day).dayOfWeek
         .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
     val title = date ?: "${sky[0]} ✦"
-    val subtitle = if (date != null) "${sky[0]}  ·  $weekday" else "Luna is by your side"
+    val subtitle = if (date != null) "${sky[0]}  ·  $weekday" else "${character().name} is by your side"
     val scene = Bitmap.createBitmap(720, 320, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(scene)
     val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -65,8 +65,7 @@ fun Context.skyNotification(phase: Int, date: String?, day: Long, open: PendingI
         ink.color = color(if (it%2 == 0) "FFA7CF" else "FFE6AC")
         canvas.drawOval(x-4,y-2,x+4,y+2,ink)
     }
-    val x = if (phase == 3) 2*96 else 0
-    canvas.drawBitmap(Art.get(this), Rect(x,0,x+96,104), Rect(270,76,450,271), ink)
+    CastArt.draw(this,canvas,Rect(270,76,450,271),character(),if(phase==3)2 else 0)
     val show = prefs().getBoolean("scene",true)
     val switch = cardIntent(if(show) "luna.COMPACT" else "luna.SCENE")
     val builder = Notification.Builder(this,"fox")
