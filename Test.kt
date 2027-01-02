@@ -1,5 +1,11 @@
 package np.com.jagdishsah.luna.play
 fun main(){
+ fun date(utc:String) = bsDate(nepalDay(java.time.Instant.parse(utc).toEpochMilli()))
+ check(date("2027-01-01T18:14:59.999Z") == "17 Poush 2083 BS")
+ check(date("2027-01-01T18:15:00Z") == "18 Poush 2083 BS")
+ check(date("2027-01-14T18:15:00Z") == "1 Magh 2083 BS")
+ check(date("2027-04-13T18:15:00Z") == "1 Baisakh 2084 BS")
+ check(date("2025-04-13T18:14:59Z") == null)
  val route=Trail(kotlin.random.Random(7))
  val zones=mutableSetOf<Pair<Int,Int>>()
  repeat(180){

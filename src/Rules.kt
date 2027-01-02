@@ -67,3 +67,43 @@ fun gazePose(dx:Float,dy:Float):Int =
     72+((Math.round(kotlin.math.atan2(dx.toDouble(),-dy.toDouble())*8/Math.PI).toInt()+16)%16)
 fun napAt(now:Long,idle:Long,low:Boolean,walk:Boolean)=
     low || (night(minute(now))&&idle>5000) || (!walk&&idle>90000)
+
+// Nepal uses UTC+05:45 throughout this table's range.
+fun nepalDay(now: Long) = Math.floorDiv(now + 345L * 60000, 86400000L)
+
+// Month lengths from github.com/amitgaru/nepali-datetime (calendar_bs.csv).
+// 2084 follows ionepal.com/en/convert. Recheck future years when published.
+private val bsMonths = arrayOf(
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30), // 2082
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30), // 2083
+    intArrayOf(31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31), // 2084
+    intArrayOf(31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30), // 2085
+    intArrayOf(30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2086
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 30, 30, 30, 30), // 2087
+    intArrayOf(30, 31, 32, 32, 30, 31, 30, 30, 29, 30, 30, 30), // 2088
+    intArrayOf(30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2089
+    intArrayOf(30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2090
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 30, 29, 30, 30, 30), // 2091
+    intArrayOf(30, 31, 32, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2092
+    intArrayOf(30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2093
+    intArrayOf(31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30), // 2094
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 30, 30, 30, 30), // 2095
+    intArrayOf(30, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30), // 2096
+    intArrayOf(31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30), // 2097
+    intArrayOf(31, 31, 32, 31, 31, 31, 29, 30, 29, 30, 29, 31), // 2098
+    intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 29, 30, 30, 30), // 2099
+    intArrayOf(31, 32, 31, 32, 30, 31, 30, 29, 30, 29, 30, 30), // 2100
+)
+private val monthNames = "Baisakh Jestha Asar Shrawan Bhadra Asoj Kartik Mangsir Poush Magh Falgun Chaitra".split(" ")
+
+fun bsDate(day: Long): String? {
+    var offset = day - java.time.LocalDate.of(2025, 4, 14).toEpochDay()
+    if (offset < 0) return null
+    for ((year, months) in bsMonths.withIndex()) {
+        for ((month, length) in months.withIndex()) {
+            if (offset < length) return "${offset + 1} ${monthNames[month]} ${2082 + year} BS"
+            offset -= length
+        }
+    }
+    return null
+}

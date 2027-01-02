@@ -109,9 +109,19 @@ class Fox:Service(){
  super.onCreate()
  val nm=getSystemService(NotificationManager::class.java)!!
  nm.createNotificationChannel(NotificationChannel("fox","Floating Luna",NotificationManager.IMPORTANCE_LOW))
+ refreshDate(System.currentTimeMillis(), true)
+ }
+ private var shownDay: Long? = null
+ private fun refreshDate(now: Long, initial: Boolean = false) {
+ val day = if (p.getBoolean("bsDate", true)) nepalDay(now) else null
+ if (!initial && day == shownDay) return
+ shownDay = day
+ val label = day?.let { bsDate(it) } ?: "Companion and reminders active"
  val open=PendingIntent.getActivity(this,0,Intent(this,Home::class.java),PendingIntent.FLAG_IMMUTABLE)
  val stop=PendingIntent.getService(this,1,Intent(this,Fox::class.java).setAction("stop"),PendingIntent.FLAG_IMMUTABLE)
- startForeground(1,Notification.Builder(this,"fox").setSmallIcon(applicationInfo.icon).setContentTitle("Luna Fox").setContentText("Companion and reminders active").setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build())
+ val notification = Notification.Builder(this,"fox").setSmallIcon(applicationInfo.icon).setContentTitle("Luna Fox").setContentText(label).setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build()
+ if (initial) startForeground(1, notification)
+ else getSystemService(NotificationManager::class.java)!!.notify(1, notification)
  }
  override fun onStartCommand(intent:Intent?,flags:Int,id:Int):Int{
  if(intent?.action=="stop"||!Settings.canDrawOverlays(this)){
@@ -227,11 +237,13 @@ class Fox:Service(){
  val now=System.currentTimeMillis()
  val dt=(elapsed-last).coerceIn(0L,2000L);last=elapsed
  if(!power.isInteractive||keyguard.isKeyguardLocked){
+ refreshDate(now)
  if(awake){dragging=false;target=null;clearTrick();cursor=0;streak.reset();Reels.connected?.cancel();save();awake=false;currentApp="";if(alert!=null)pending.addFirst(alert!!);hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
  return 2000}
  if(!awake){pet.visibility=View.INVISIBLE;move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
  if(elapsed-lastPoll>=1000||lastPoll==0L){
  lastPoll=elapsed
+ refreshDate(now)
  try{usage(now)}catch(_:SecurityException){currentApp=""}
  val charge=battery.isCharging
  val tired=!charge&&battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..20

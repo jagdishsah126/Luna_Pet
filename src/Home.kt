@@ -130,6 +130,8 @@ class Home:Activity(){
  toggle("Faster adventures","fast")
  toggle("Battery saver","eco",true)
  toggle("Start after reboot","boot")
+ toggle("Show BS date in Luna’s notification","bsDate",true)
+ text("Uses Nepal time while floating Luna is running.")
  toggle("Surprise tricks","tricks",true)
  button("Show me a trick"){start("trick")}
  button("Give Luna a snack"){start("snack")}
