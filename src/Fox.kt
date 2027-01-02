@@ -37,7 +37,35 @@ class Fox:Service(){
  var awake=false
  var row=3
  var step=0
- var dir=-1
+ val trail=Trail()
+ var target:Point?=null
+ var rest=0L
+ var previewUntil=0L
+ var previousMode=-1
+ fun resize(mode:Int){
+    val size=dp(if(mode==1)52 else if(p.getBoolean("tiny",false))60 else 85)
+    if(pos.width!=size||mode!=previousMode){
+      previousMode=mode
+      target=null
+      pos.width=size;pos.height=size*13/12
+      move()
+    }
+ }
+ fun wander(t:Long,eco:Boolean):Long{
+    if(t<rest){pet.pose=if(step++%8==0)2 else 0;return 250}
+    val m=resources.displayMetrics
+    val goal=target?:trail.choose(m.widthPixels-pos.width,m.heightPixels-pos.height-dp(54)).also{target=it}
+    val pace=if(p.getBoolean("fast",false))11 else 7
+    val next=toward(pos.x,pos.y,goal,dp(pace))
+    pet.pose=(if(goal.x>=pos.x)8 else 16)+step++%8
+    pos.x=next.x;pos.y=next.y;move()
+    if(next==goal){
+       target=null
+       rest=t+kotlin.random.Random.nextLong(2400,5600)
+       play(listOf(3,4,6,8).random())
+    }
+    return if(eco)125 else 75
+ }
  var dragging=false
  var until=0L
  var text=""
@@ -50,7 +78,7 @@ class Fox:Service(){
  val maxX=max(0,m.widthPixels-pos.width)
  pos.x=pos.x.coerceIn(0,maxX)
  pos.y=pos.y.coerceIn(0,max(0,m.heightPixels-pos.height-dp(54)))
- if(pos.x==0)dir=1 else if(pos.x==maxX)dir=-1
+
  if(pet.parent!=null)wm.updateViewLayout(pet,pos)
  }
  fun gestures(){
@@ -72,8 +100,8 @@ class Fox:Service(){
  MotionEvent.ACTION_DOWN->{
  val r=Reels.connected
  if(r!=null&&r.left>0){r.cancel();Toast.makeText(this,"Reel session stopped",Toast.LENGTH_SHORT).show()}
- clearTrick();dragging=true;x=e.rawX;y=e.rawY;ox=pos.x;oy=pos.y;lastInteraction=SystemClock.elapsedRealtime()}
- MotionEvent.ACTION_MOVE->{pos.x=ox+(e.rawX-x).toInt();pos.y=oy+(e.rawY-y).toInt();move();pet.pose=if(e.rawX>x)76 else 84}
+ clearTrick();target=null;rest=SystemClock.elapsedRealtime()+5000;dragging=true;x=e.rawX;y=e.rawY;ox=pos.x;oy=pos.y;lastInteraction=SystemClock.elapsedRealtime()}
+ MotionEvent.ACTION_MOVE->{pos.x=ox+(e.rawX-x).toInt();pos.y=oy+(e.rawY-y).toInt();move();pet.pose=gazePose(e.rawX-x,e.rawY-y)}
  MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{dragging=false;p.edit().putInt("x",pos.x).putInt("y",pos.y).apply();if(abs(e.rawX-x)+abs(e.rawY-y)>dp(24))play(6)}
  };true}
  }
@@ -96,7 +124,7 @@ class Fox:Service(){
  }
  when(intent?.action){
  "anger"->pending.addFirst(Kind.SCROLL)
- "trick"->{clearTrick();begin();row=0;lastInteraction=SystemClock.elapsedRealtime()}
+ "snack","trick"->{clearTrick();if(intent.action=="snack")trick=1;begin();if(intent.action=="snack")word=listOf("berry","momo","apple","peach").random();previewUntil=SystemClock.elapsedRealtime()+2300;row=0;lastInteraction=SystemClock.elapsedRealtime()}
  "preview"->pending.add(Kind.STUDY)
  "focus"->{p.edit().putLong("focus",System.currentTimeMillis()+1500000).apply();play(7)}
  }
@@ -199,9 +227,9 @@ class Fox:Service(){
  val now=System.currentTimeMillis()
  val dt=(elapsed-last).coerceIn(0L,2000L);last=elapsed
  if(!power.isInteractive||keyguard.isKeyguardLocked){
- if(awake){cursor=0;streak.reset();Reels.connected?.cancel();save();awake=false;currentApp="";if(alert!=null)pending.addFirst(alert!!);hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
+ if(awake){dragging=false;target=null;clearTrick();cursor=0;streak.reset();Reels.connected?.cancel();save();awake=false;currentApp="";if(alert!=null)pending.addFirst(alert!!);hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
  return 2000}
- if(!awake){move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
+ if(!awake){pet.visibility=View.INVISIBLE;move();wm.addView(pet,pos);awake=true;play(3);lastPoll=0}
  if(elapsed-lastPoll>=1000||lastPoll==0L){
  lastPoll=elapsed
  try{usage(now)}catch(_:SecurityException){currentApp=""}
@@ -226,20 +254,31 @@ class Fox:Service(){
  msg.text=text+"\n\n"+((until-elapsed+999)/1000)+" s"
  }
  if(dragging)return 150
- val idle=elapsed-lastInteraction
- val eco=low||p.getBoolean("eco",true)
+ val mode=p.getInt("motion",if(p.getBoolean("walk",true))0 else 2)
  val active=p.getLong("focus",0)>now
+ val perch=mode==1||active||low
+ resize(if(perch)1 else mode)
+ if(perch){
+    val right=(resources.displayMetrics.widthPixels-pos.width).coerceAtLeast(0)
+    val edge=if(pos.x>right/2)right else 0
+    if(pos.x!=edge){pos.x=edge;move()}
+ }
+ val preview=elapsed<previewUntil
+ val visible=a==null&&(!Home.open||preview)
+ if(visible!=(pet.visibility==View.VISIBLE))pet.visibility=if(visible)View.VISIBLE else View.INVISIBLE
+ if(!visible)return if(a==null)400 else 250
+ val idle=elapsed-lastInteraction
+ val eco=low||power.isPowerSaveMode||p.getBoolean("eco",true)
+ if((perch||power.isPowerSaveMode)&&!preview&&started!=0L)clearTrick()
  if(started!=0L&&perform(elapsed))return 82
- if(p.getBoolean("tricks",true)&&!active&&!low&&a==null&&row==0&&elapsed>=nextTrick&&idle<90000&&!night(minute(now))){begin();return 50}
+ if(p.getBoolean("tricks",true)&&!perch&&!power.isPowerSaveMode&&row==0&&elapsed>=nextTrick&&(mode==0||idle<90000)&&!night(minute(now))){begin();return 50}
  if(row>0){
  pet.pose=row*8+step;step++
  if(step>=intArrayOf(6,8,8,4,5,8,6,6,6)[row]){step=0;row=0}
  return 105}
- val sleepy=idle>90000||low||(night(minute(now))&&idle>5000)
- if(sleepy){pet.pose=2;return if(a==null)1000 else 250}
- if(p.getBoolean("walk",true)&&!active&&a==null&&idle>2000){
- pos.x+=dp(4)*dir;move();pet.pose=(if(dir>0)8 else 16)+step++%8
- return if(eco)140 else 85}
+ val walking=mode==0&&!perch&&!power.isPowerSaveMode
+ if(napAt(now,idle,low,walking)){pet.pose=2;return 900}
+ if(walking&&idle>1800)return wander(elapsed,eco)
  pet.pose=(if(active)56 else 0)+step++%6
  return if(eco&&a==null)290 else 160
  }
@@ -247,7 +286,7 @@ class Fox:Service(){
  if(!Settings.canDrawOverlays(this@Fox)){stopSelf();return}
  try{h.postDelayed(this,update())}catch(_:WindowManager.BadTokenException){stopSelf()}catch(_:SecurityException){stopSelf()}
  }}
- override fun onConfigurationChanged(c:android.content.res.Configuration){super.onConfigurationChanged(c);dragging=false;move()}
+ override fun onConfigurationChanged(c:android.content.res.Configuration){super.onConfigurationChanged(c);dragging=false;target=null;move()}
  override fun onDestroy(){
  h.removeCallbacksAndMessages(null);if(live){save();hide();if(pet.parent!=null)wm.removeViewImmediate(pet)}
  Reels.connected?.cancel();voice?.shutdown();voice=null;live=false;super.onDestroy()

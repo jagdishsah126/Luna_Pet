@@ -1,5 +1,22 @@
 package np.com.jagdishsah.luna.play
 fun main(){
+ val route=Trail(kotlin.random.Random(7))
+ val zones=mutableSetOf<Pair<Int,Int>>()
+ repeat(180){
+    val dest=route.choose(900,1600)
+    check(dest.x in 0..899&&dest.y in 0..1599)
+    zones.add(dest.x/300 to dest.y*3/1600)
+    var cur=Point(0,0)
+    repeat(260){cur=toward(cur.x,cur.y,dest,8)}
+    check(cur==dest)
+ }
+ check(zones.size==9)
+ check(route.choose(-1,0)==Point(0,0))
+ check(gazePose(1f,0f)==76&&gazePose(-1f,0f)==84)
+ check(!napAt(22500000L,120000,false,true))
+ check(napAt(22500000L,120000,true,true))
+ check(napAt(60300000L,6000,false,true))
+ println("PASS: 180 paths, all nine areas, directional gaze, low power and bedtime")
  val noon=22500000L
  val c=Clock()
  check(c.step(noon,1799999,true,false).isEmpty())

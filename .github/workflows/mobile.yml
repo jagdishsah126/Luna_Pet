@@ -1,0 +1,65 @@
+name: Luna Play Android
+on:
+  push:
+    branches: [mobile]
+  pull_request:
+    branches: [mobile]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android and Kotlin
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then sdkmanager 'platforms;android-35' 'build-tools;35.0.0'; fi
+          sdk="$RUNNER_TEMP/luna-sdk"
+          mkdir -p "$sdk/kt"
+          ln -s "$ANDROID_HOME/platforms/android-35" "$sdk/android-35"
+          ln -s "$ANDROID_HOME/build-tools/35.0.0" "$sdk/android-15"
+          for f in org/jetbrains/kotlin/kotlin-{compiler-embeddable,stdlib,script-runtime}/1.9.24 org/jetbrains/kotlin/kotlin-reflect/1.6.10 org/jetbrains/intellij/deps/trove4j/1.0.20200330 org/jetbrains/annotations/13.0; do
+            version=${f##*/}
+            artifact=$(basename "$(dirname "$f")")
+            curl --retry 3 -fsSL "https://repo.maven.apache.org/maven2/$f/$artifact-$version.jar" -o "$sdk/kt/$artifact.jar"
+          done
+          echo "SDK=$sdk" >> "$GITHUB_ENV"
+      - name: Test behavior and rebuild with a disposable CI key
+        run: |
+          set -euo pipefail
+          bash test.sh
+          export KEYSTORE="$RUNNER_TEMP/ci.p12" KSPASS=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KSPASS -alias ci -keyalg RSA -validity 1 -dname "CN=CI only"
+          bash build.sh
+      - name: Verify published APK and compare its executable to the rebuild
+        run: |
+          set -euo pipefail
+          (cd downloads && sha256sum -c SHA256SUMS)
+          apk=downloads/Luna-Fox-Android-1.2.0.apk
+          "$SDK/android-15/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest: d407fed518369ce7f219ac61586a60b39c5a8bb12f0a19ff1b0b139b7cc60df3'
+          unzip -p "$apk" classes.dex | cmp - out/classes.dex
+          unzip -p "$apk" assets/luna.png | cmp - assets/luna.png
+  release:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view mobile-v1.2.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create mobile-v1.2.0 downloads/Luna-Fox-Android-1.2.0.apk downloads/SHA256SUMS --target "$GITHUB_SHA" --title "Luna Play 1.2.0 · Moonlit Garden" --notes-file CHANGELOG.md

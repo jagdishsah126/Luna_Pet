@@ -1,6 +1,17 @@
-# Luna Play Android 1.1.0
+# Luna Play Android 1.2.0
 
-[Download Luna-Fox-Android-1.1.0.apk](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.1.0.apk) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+[Download Luna-Fox-Android-1.2.0.apk](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.0.apk) · [SHA-256](downloads/SHA256SUMS) · [All platforms](https://github.com/jagdishsah126/Luna_Pet)
+
+## Luna Play 1.2.0 · Android 8 and later
+
+Install over Luna Play 1.1.0 without uninstalling. The original Luna Fox 1.0 is a different app.
+
+- **Explore** visits randomized destinations in two dimensions. **Perch** keeps a smaller fox along an edge. **Stay** leaves Luna where you drag her.
+- **Garden** works without any special permission. Choose a heart, flower, ruby or blue light. Tap or drag on the garden and lift your finger to see Luna react.
+- **Settings** includes a smaller size, faster adventures and a snack button. Try feeding her a momo.
+- **Care** groups focus, study and reminder controls. Focus and low battery trigger edge mode.
+
+No new permissions. On-device testing is pending. The app does not inspect the contents of other apps to find flowers or hearts.
 
 ## Vivo T2x 5G · Android 13
 
@@ -15,7 +26,7 @@ Android 13 is within the supported API range. This phone has not been tested dir
 
 Personal offline Kotlin build for Android 8.0 or newer. The APK is self-signed. Open it on your phone and follow the installer. If Android requires approval for the installer app, allow only that app for this install and turn that permission back off afterward. Do not bypass device administrator or malware warnings.
 
-Open Luna Play → Start floating Luna. Allow display over other apps for Luna Play, return and tap Start again. Notification access is not needed. Allow sending notifications for the ongoing Stop control. Drag to move, tap to wave, double-tap to jump, hold for settings. Walking, boot start and automatic tracking are optional. Stop also clears boot start. Android or phone power settings may stop the service or hide overlays, particularly on sensitive screens.
+Open Luna Play → Home → Start floating Luna. Allow display over other apps for Luna Play, return and tap Start again. Notification access is not needed. Allow sending notifications for the ongoing Stop control. Drag to move, tap to wave, double-tap to jump, hold for settings. Walking, boot start and automatic tracking are optional. Stop also clears boot start. Android or phone power settings may stop the service or hide overlays, particularly on sensitive screens.
 
 The pet sleeps after 90 seconds without touching her and gets sleepy after 22:30 in Nepal. She reacts to charging and low battery. Water and study intervals count unlocked screen time while Luna runs. At 30 minutes water appears for 8 seconds, and at 60 minutes a combined water and study card appears for 10 seconds. The cards have no skip button, but do not lock the phone. The 24 quotes rotate across 240 combinations with practice prompts. Sleep reminders run from 22:30 to 05:50 Nepal time at ten-minute intervals, while unlocked. Focus is a separate 25-minute timer. No lock-screen alerts.
 
@@ -23,7 +34,7 @@ Manual movie mode counts all active time until switched off. For automatic estim
 
 ## Changes in 1.1
 
-This is a separate app ID and signature. Stop the old Luna first and disable its boot option. Settings do not transfer. This build has no Internet permission. The timer uses Android usage events, not screen contents. Time includes paused video or messaging within a supported app. Switching among supported apps keeps the streak. Leaving the group, locking, or restarting the service resets it. Device-specific delays and multitasking may affect detection.
+Version 1.1 introduced a separate app ID and signature from 1.0. Settings from 1.0 do not transfer. This build has no Internet permission. The timer uses Android usage events, not screen contents. Time includes paused video or messaging within a supported app. Switching among supported apps keeps the streak. Leaving the group, locking, or restarting the service resets it. Device-specific delays and multitasking may affect detection.
 
 1. Enable Track social and movie time and grant Usage Access. Preview angry Luna to test voice and display. The 15-second alert shakes a large fox on a red card. Spoken scolding uses an installed offline English text-to-speech voice at the current media volume. It does not change volume or bypass silence settings. Without a compatible voice you still get a visual reminder.
 2. Surprise tricks cycle through spinning, dancing, munching a generated word, leaping, looking around and swaying. Wake Luna with a tap. Automatic tricks pause during focus, reminders, nighttime, low battery and naps. The trick button previews the next action.

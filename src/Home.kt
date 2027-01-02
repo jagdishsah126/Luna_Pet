@@ -55,6 +55,97 @@ class Sprite(c:Context):View(c){
  }
 }
 class Home:Activity(){
+ companion object { @Volatile var open=false }
+ lateinit var scroll:ScrollView
+ var tab=0
+ fun choices(items:List<String>,active:Int,act:(Int)->Unit){
+    val strip=LinearLayout(this)
+    items.forEachIndexed { i,title ->
+        val item=Button(this).apply{
+            text=title;isAllCaps=false;textSize=13f;minWidth=0;minimumWidth=0
+            setPadding(0,0,0,0)
+            setTextColor(color(if(active==i)"302041" else "FFF6FD"))
+            background=round(if(active==i)"FFC2DA" else "37324F")
+            setOnClickListener{act(i)}
+        }
+        strip.addView(item,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(dp(2),0,dp(2),0)})
+    }
+    add(strip)
+ }
+ fun visit(i:Int){
+    tab=i
+    body.removeAllViews()
+    text("L U N A   /   P L A Y",13,"FFC2DA")
+    choices(listOf("Home","Garden","Care","Settings"),i){if(it!=tab)visit(it)}
+    scroll.scrollTo(0,0)
+    if(i==1){
+        text("Moonlit garden",26,"FFF7FC")
+        text("Tap to plant a treat. Drag it to lead Luna through the stars, then lift your finger.")
+        val garden=Garden(this)
+        add(garden,dp(276))
+        val names=listOf("Heart","Flower","Ruby","Blue")
+        val selected=text("Heart · a little wave",16,"FFC2DA")
+        choices(names,-1){n->
+           garden.mode=n
+           selected.text=listOf("Heart · a little wave","Flower · a curious sniff","Ruby · a double jump","Blue · look around")[n]
+        }
+        text("This garden works without floating windows or usage tracking.")
+        return
+    }
+    if(i==0) overview()
+    if(i==2) care()
+    if(i==3) settingsPage()
+ }
+ fun overview(){
+ pet=Sprite(this);body.addView(pet,dp(120),dp(130))
+ text("Hello, Jagdish",28,"FFF7FC")
+ state=text("",15,"D9C5FF")
+ button("Start floating Luna",true){if(Settings.canDrawOverlays(this)){start("start");if(Build.VERSION.SDK_INT<33||checkSelfPermission("android.permission.POST_NOTIFICATIONS")==0)moveTaskToBack(true)}else start("start")}
+ text("Allow display over other apps, then return and tap Start. Drag to move, tap to wave, double-tap to jump or hold to open controls.")
+ button("Stop Luna"){p.edit().putBoolean("boot",false).apply();stopService(Intent(this,Fox::class.java));recreate()}
+
+ text("On other apps",20,"FFC2DA")
+ choices(listOf("Explore","Perch","Stay"),p.getInt("motion",if(p.getBoolean("walk",true))0 else 2)){n->
+ p.edit().putInt("motion",n).apply();visit(0)}
+ text("Explore moves in all directions. Perch keeps Luna small at the edge. Stay keeps her where you drag her.")
+ button("Open the garden"){visit(1)}
+ }
+ fun care(){
+ text("Study & wellbeing",22,"FFC2DA")
+ text("Water every 30 active minutes, study every hour. Sleep reminders every 10 minutes from 10:30 PM to 6 AM Nepal time.")
+ button("Start 25-minute focus"){start("focus")}
+ button("End focus"){p.edit().remove("focus").apply()}
+ button("Preview study reminder"){start("preview")}
+ text("Tough love",22,"FFC2DA")
+ text("30 minutes across Instagram, Facebook, YouTube, TikTok, X or Reddit brings out angry Luna. Switching between these apps keeps the timer going. Other apps or locking reset it.")
+ toggle("Spoken scolding","voice",true)
+ button("Preview angry Luna · sound on if enabled"){start("anger")}
+ text("Enable app timing and grant Usage Access below for automatic alerts. Speech uses an installed offline English voice at your media volume.")
+
+
+ }
+ fun settingsPage(){
+ text("Movement & play",22,"FFC2DA")
+ toggle("Tiny Luna","tiny")
+ toggle("Faster adventures","fast")
+ toggle("Battery saver","eco",true)
+ toggle("Start after reboot","boot")
+ toggle("Surprise tricks","tricks",true)
+ button("Show me a trick"){start("trick")}
+ button("Give Luna a snack"){start("snack")}
+ text("Viewing & scrolling",22,"FFC2DA")
+ toggle("Manual movie timer","manual")
+ text("While Luna runs, manual mode counts all unlocked time. Turn it off after your movie. A 30-second break appears every two hours.")
+ toggle("Track social and movie time","auto")
+ text("Optional Usage Access reveals the foreground app. Brave, YouTube and video players count even when paused or browsing. Social apps trigger a break after 30 minutes. No URLs or app history are saved.")
+ button("Manage Usage Access"){settings(Settings.ACTION_USAGE_ACCESS_SETTINGS)}
+ text("Reel helper",22,"FFC2DA")
+ text("Optional. Needs app timing, Usage Access and the Luna Reel gestures accessibility service. The service can send swipes and checks window changes. It cannot see which Instagram page you’re on. Hold Luna only on Reels to swipe every 20 seconds, three times. Tap Luna to cancel. Stop before leaving Reels.")
+ toggle("Allow Reel sessions","reels")
+ button("Accessibility settings"){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
+
+ text("Offline   •   Luna Play 1.2",13)
+ }
  lateinit var body:LinearLayout
  lateinit var state:TextView
  lateinit var pet:Sprite
@@ -62,7 +153,8 @@ class Home:Activity(){
  val p by lazy{prefs()}
  var frame=0
  val redraw=object:Runnable{override fun run(){
- pet.pose=intArrayOf(0,1,2,3,4,5,0,24,25,26,27,0)[frame++%12]
+ if(tab==0) pet.pose=intArrayOf(0,1,2,3,4,5,0,24,25,26,27,0)[frame++%12]
+ if(tab!=0){h.postDelayed(this,600);return}
  val left=(p.getLong("focus",0)-System.currentTimeMillis())/1000
  state.text=(if(Fox.live)"Luna is awake" else "Luna is resting")+"   ·   "+(if(left>0)"Study %02d:%02d".format(left/60,left%60) else "Viewing "+p.getLong("movie",0)/60000+" / 120 min")
  h.postDelayed(this,270)
@@ -80,45 +172,14 @@ class Home:Activity(){
  }
  override fun onCreate(b:Bundle?){
  super.onCreate(b)
- val scroll=ScrollView(this)
+ scroll=ScrollView(this)
  scroll.setOnApplyWindowInsetsListener{v,i->v.setPadding(0,i.systemWindowInsetTop,0,i.systemWindowInsetBottom);i}
  body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(22),dp(24),dp(22),dp(32))}
  scroll.addView(body);setContentView(scroll)
- text("L U N A    /    P O K H A R A",13,"FFC2DA")
- pet=Sprite(this);body.addView(pet,dp(120),dp(130))
- text("Hello, Jagdish",28,"FFF7FC")
- state=text("",15,"D9C5FF")
- button("Start floating Luna",true){start("start")}
- text("Allow display over other apps, then return and tap Start. Drag to move, tap to wave, double-tap to jump or hold to open controls.")
- button("Stop Luna"){p.edit().putBoolean("boot",false).apply();stopService(Intent(this,Fox::class.java));recreate()}
- toggle("Walk around","walk",true)
- toggle("Surprise tricks","tricks",true)
- button("Spin, dance or eat a word"){start("trick")}
- text("Tough love",22,"FFC2DA")
- text("30 minutes across Instagram, Facebook, YouTube, TikTok, X or Reddit brings out angry Luna. Switching between these apps keeps the timer going. Other apps or locking reset it.")
- toggle("Spoken scolding","voice",true)
- button("Preview angry Luna · sound on if enabled"){start("anger")}
- text("Enable app timing and grant Usage Access below for automatic alerts. Speech uses an installed offline English voice at your media volume.")
-
- toggle("Battery saver","eco",true)
- toggle("Start after reboot","boot")
- text("Study & wellbeing",22,"FFC2DA")
- text("Water every 30 active minutes, study every hour. Sleep reminders every 10 minutes from 10:30 PM to 6 AM Nepal time.")
- button("Start 25-minute focus"){start("focus")}
- button("End focus"){p.edit().remove("focus").apply()}
- button("Preview study reminder"){start("preview")}
- text("Viewing & scrolling",22,"FFC2DA")
- toggle("Manual movie timer","manual")
- text("While Luna runs, manual mode counts all unlocked time. Turn it off after your movie. A 30-second break appears every two hours.")
- toggle("Track social and movie time","auto")
- text("Optional Usage Access reveals the foreground app. Brave, YouTube and video players count even when paused or browsing. Social apps trigger a break after 30 minutes. No URLs or app history are saved.")
- button("Manage Usage Access"){settings(Settings.ACTION_USAGE_ACCESS_SETTINGS)}
- text("Reel helper",22,"FFC2DA")
- text("Optional. Needs app timing, Usage Access and the Luna Reel gestures accessibility service. The service can send swipes and checks window changes. It cannot see which Instagram page you’re on. Hold Luna only on Reels to swipe every 20 seconds, three times. Tap Luna to cancel. Stop before leaving Reels.")
- toggle("Allow Reel sessions","reels")
- button("Accessibility settings"){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
- text("Offline   •   Luna Play 1.1",13)
+ visit(b?.getInt("tab")?:0)
  }
- override fun onResume(){super.onResume();h.post(redraw)}
- override fun onPause(){h.removeCallbacks(redraw);super.onPause()}
+
+ override fun onSaveInstanceState(out:Bundle){out.putInt("tab",tab);super.onSaveInstanceState(out)}
+ override fun onResume(){super.onResume();open=true;h.post(redraw)}
+ override fun onPause(){open=false;h.removeCallbacks(redraw);super.onPause()}
 }

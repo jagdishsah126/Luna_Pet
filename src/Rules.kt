@@ -42,3 +42,28 @@ class Streak {
    return fire
  }
 }
+
+// Normalized map cells keep targets valid after rotation or resizing.
+data class Point(val x:Int,val y:Int)
+class Trail(private val rng:kotlin.random.Random = kotlin.random.Random.Default) {
+    private var cell = -1
+    fun choose(w:Int,h:Int):Point {
+        val cx=if(cell<0)rng.nextInt(3) else (cell%3+rng.nextInt(1,3))%3
+        val cy=if(cell<0)rng.nextInt(3) else (cell/3+rng.nextInt(1,3))%3
+        cell=cy*3+cx
+        return Point(w.coerceAtLeast(0)*(cx*100+rng.nextInt(100))/300,
+                     h.coerceAtLeast(0)*(cy*100+rng.nextInt(100))/300)
+    }
+}
+fun toward(x:Int,y:Int,target:Point,pace:Int):Point{
+    val dx=target.x-x
+    val dy=target.y-y
+    val distance=kotlin.math.hypot(dx.toDouble(),dy.toDouble())
+    if(distance<=pace)return target
+    val k=pace.coerceAtLeast(1)/distance
+    return Point(x+Math.round(dx*k).toInt(),y+Math.round(dy*k).toInt())
+}
+fun gazePose(dx:Float,dy:Float):Int =
+    72+((Math.round(kotlin.math.atan2(dx.toDouble(),-dy.toDouble())*8/Math.PI).toInt()+16)%16)
+fun napAt(now:Long,idle:Long,low:Boolean,walk:Boolean)=
+    low || (night(minute(now))&&idle>5000) || (!walk&&idle>90000)
