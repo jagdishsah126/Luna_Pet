@@ -211,7 +211,6 @@ impl Pet {
                             self.circle.journal = Journal::read(&dir.join(format!("memory-{}",profile.who)));
                             self.circle.last_pat = None;
                             self.life.snacks = 0;
-                            self.life.visits = 0;
                         }
                         self.circle.asset_changed = asset_changed;
                     }

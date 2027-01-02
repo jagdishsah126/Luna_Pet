@@ -1,3 +1,10 @@
+# Linux 2.0.0 beta 4
+
+- Every companion has 46 shuffled text-only click reactions, including original expressions and encouragement; separate click and spontaneous text decks avoid immediate repeats.
+- Random trick and random appearance actions in the right-click menus. Independent automatic toggles persist across restart.
+- Mood-aware randomized trick intervals and occasional charm shuffles, with no automatic resize, movement-speed changes, voice or network requests.
+- Existing study, chase, sleep, fullscreen, low-power, reminder and Quiet-mode priorities preserved. Explicit fixed charms disable automatic appearance changes.
+
 # Linux 2.0.0 beta 3
 
 - Seven true-size presets (60%–200%) and six movement-speed presets (50%–200%) in the right-click menu.

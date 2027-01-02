@@ -167,10 +167,12 @@ include!("play.rs");
 include!("explore.rs");
 include!("circle.rs");
 include!("scenes.rs");
+include!("variety.rs");
 struct Pet {
     circle: Circle,
     attention: Attention,
     look: Look,
+    variety: Variety,
     explorer: Explorer,
     play: Play,
     reminders: Reminders,
@@ -311,7 +313,7 @@ fn save(p: &Pet) {
         let _ = fs::write(
             &p.config,
             format!(
-                "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 x,
                 y,
                 p.roam as i32,
@@ -323,7 +325,8 @@ fn save(p: &Pet) {
                 p.reminders.watch as i32,
                 p.explorer.vision as i32,
                 (p.explorer.speed_pct > 100) as i32,
-                p.look.size, p.look.charm, p.attention.enabled as i32, p.explorer.speed_pct
+                p.look.size, p.look.charm, p.attention.enabled as i32, p.explorer.speed_pct,
+                p.variety.auto_tricks as i32,p.variety.auto_appearance as i32
             ),
         );
     }
@@ -356,6 +359,44 @@ extern "C" fn choose(_: P, data: P) {
             p.explorer.speed_pct=SPEED_PCTS[n-60];
             save(p);
             return;
+        }
+        // These settings never cancel a focus or game session.
+        match n {
+            70 => {
+                if p.random_allowed(nepal()) {
+                    p.random_trick(true);
+                } else {
+                    p.life.say(p.win,"Try after study, chase or rest.",true);
+                }
+                return;
+            }
+            71 => {
+                p.variety.auto_tricks=!p.variety.auto_tricks;
+                p.life.spontaneous=Instant::now()+p.variety.trick_delay(p.life.level);
+                save(p);
+                return;
+            }
+            72 => {
+                p.random_appearance();
+                return;
+            }
+            73 => {
+                p.variety.auto_appearance=!p.variety.auto_appearance;
+                p.variety.schedule_appearance(Instant::now());
+                save(p);
+                return;
+            }
+            45..=48 => {
+                p.look.charm=n-45;
+                // Explicit fixed appearance overrides the automatic shuffle.
+                p.variety.auto_appearance=false;
+                let frame=p.frame.min(87);
+                p.frame=999;
+                display(p,frame);
+                save(p);
+                return;
+            }
+            _ => {}
         }
         p.circle.scene = None;
         if n == 38 {
@@ -391,11 +432,6 @@ extern "C" fn choose(_: P, data: P) {
             p.life.focus = None;
         }
         match n {
-            45..=48 => {
-                p.look.charm=n-45;
-                p.frame=999;
-                display(p,0);
-            }
             49 => {
                 p.attention.enabled=!p.attention.enabled;
                 p.attention.hint=None;
@@ -500,8 +536,8 @@ extern "C" fn choose(_: P, data: P) {
             }
             18 => {
                 p.life.level = (p.life.level + 1) % 3;
-                p.life.spontaneous =
-                    Instant::now() + Duration::from_secs(if p.life.level == 2 { 12 } else { 25 });
+                p.life.spontaneous = Instant::now()+p.variety.trick_delay(p.life.level);
+                p.variety.schedule_appearance(Instant::now());
                 p.life.say(
                     p.win,
                     ["Quiet mode", "Balanced mode", "Playful mode"][p.life.level as usize],
@@ -599,6 +635,7 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             p.react(4, "", true);
         }
         if b == 1 {
+            let msg=p.variety.message(p.circle.profile.who,true);
             p.life.save_at = Some(Instant::now() + Duration::from_secs(2));
             if p.life.focus.is_some() {
                 let remaining = p
@@ -609,12 +646,13 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                     .as_secs();
                 p.life.say(
                     w,
-                    &format!("Study: {}:{:02} left", remaining / 60, remaining % 60),
+                    &format!("{}\nStudy: {}:{:02} left",msg, remaining / 60, remaining % 60),
                     true,
                 );
                 return 1;
             }
             if p.life.game.is_some() {
+                p.life.say(w,msg,true);
                 return 1;
             }
             let (mut x, mut y) = (0., 0.);
@@ -622,8 +660,10 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
             p.sleep = false;
             p.explorer.goal = None;
             p.circle.record(Moment::Pat);
-            p.life.say(w,PETTED[p.circle.profile.who],false);
-            p.action = 3;
+            p.life.say(w,msg,true);
+            p.life.spontaneous=Instant::now()+p.variety.trick_delay(p.life.level);
+            // Clicking still responds in quiet mode, but bedtime movement stays off.
+            p.action = if automatic_bedtime(nepal(),false) {0} else {3};
             p.step = 0;
             gtk_window_begin_move_drag(w, 1, x as i32, y as i32, gdk_event_get_time(e));
         }
@@ -681,9 +721,13 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                         "Follow my mouse"
                     },
                 ),
+                (72, "Random appearance now"),
+                (73, if p.variety.auto_appearance {"Automatic appearance shuffle: On"} else {"Automatic appearance shuffle: Off"}),
                 (45, "No charm"), (46, "Sun & moon sparkles"),
                 (47, "Sakura sparkles"), (48, "Mint sparkles"),
                 (49, if p.attention.enabled {"Disable app reactions"} else {"React to work apps locally"}),
+                (70, "Random trick now"),
+                (71, if p.variety.auto_tricks {"Automatic random tricks: On"} else {"Automatic random tricks: Off"}),
                 (39, "Perch on active window"),
                 (40, "Peek beside active window"),
                 (41, "Climb screen edge"),
@@ -790,9 +834,9 @@ extern "C" fn press(w: P, e: P, _: P) -> i32 {
                 let item = gtk_menu_item_new_with_label(c(label).as_ptr());
                 on(item, "activate", choose as P, n as P);
                 let dest = match n {
-                    3..=8 | 26..=30 | 39..=41 => tricks,
+                    3..=8 | 26..=30 | 39..=41 | 70..=71 => tricks,
                     22..=24 | 31..=33 | 37 => reminders,
-                    45..=48 => looks,
+                    45..=48 | 72..=73 => looks,
                     11 | 13 | 18 | 19 | 49 => options,
                     _ => m,
                 };
@@ -881,6 +925,7 @@ fn main() {
             circle,
             attention: Attention::new(),
             look,
+            variety:Variety::new(&s),
             explorer: Explorer::new(&s),
             play: Play::new(&s),
             reminders: Reminders::new(dir.join("reminders")),
@@ -902,6 +947,7 @@ fn main() {
             config,
             menu: nil(),
         });
+        p.life.spontaneous=Instant::now()+p.variety.trick_delay(p.life.level);
         p.attention.enabled = s.get(13) == Some(&1);
         p.reminders.voice = s.get(7) != Some(&0);
         p.reminders.watch = s.get(8) != Some(&0);

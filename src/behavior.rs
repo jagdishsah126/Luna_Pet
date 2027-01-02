@@ -8,6 +8,8 @@ extern "C" {
     fn gdk_window_set_pass_through(w: P, v: i32);
     fn gtk_label_new(s: *const i8) -> P;
     fn gtk_label_set_text(w: P, s: *const i8);
+    fn gtk_label_set_line_wrap(w:P,wrap:i32);
+    fn gtk_label_set_max_width_chars(w:P,chars:i32);
     fn gtk_container_add(w: P, k: P);
     fn gtk_container_set_border_width(w: P, n: u32);
     fn gtk_window_get_size(w: P, x: *mut i32, y: *mut i32);
@@ -83,7 +85,6 @@ struct Life {
     cool: Instant,
     spontaneous: Instant,
     strokes: i32,
-    visits: usize,
     nap: bool,
     scan: Instant,
     save_at: Option<Instant>,
@@ -93,7 +94,10 @@ impl Life {
     unsafe fn new(s: &[i32]) -> Self {
         let t = Instant::now();
         let bubble = gtk_window_new(1);
+        gtk_window_set_title(bubble,c("Luna reaction").as_ptr());
         let label = gtk_label_new(c("").as_ptr());
+        gtk_label_set_line_wrap(label,1);
+        gtk_label_set_max_width_chars(label,44);
         gtk_window_set_accept_focus(bubble, 0);
         gtk_window_set_resizable(bubble, 0);
         gtk_container_set_border_width(bubble, 9);
@@ -121,7 +125,6 @@ impl Life {
             cool: t + Duration::from_secs(5),
             spontaneous: t + Duration::from_secs(9),
             strokes: 0,
-            visits: 0,
             nap: false,
             scan: t,
             save_at: None,
@@ -283,43 +286,20 @@ impl Pet {
         }
         if self.life.strokes >= 105 {
             self.circle.record(Moment::Pat);
-            self.react(6, PETTED[self.circle.profile.who], false)
+            let msg=self.variety.message(self.circle.profile.who,false);
+            self.react(6,msg,false)
         } else if speed > 220 && (dx.abs() as f64) < 130.*scale && (dy.abs() as f64) < 140.*scale {
             self.react(4, "Whoa!", false)
         } else if speed > 0 && age >= 35 {
             self.react(3, "There you are!", false)
-        } else if t >= self.life.spontaneous {
-            let visit = self.life.visits;
-            self.life.visits += 1;
-            self.life.spontaneous = t + Duration::from_secs(if self.life.level == 2 {
-                10 + (visit as u64 * 7) % 8
-            } else {
-                25
-            });
-            if visit % 4 != 3 {
-                let list = HOBBIES[self.circle.profile.who];
-                match self.circle.journal.mood() {
-                    "Sleepy" => self.react(5, "A little rest, {name}?", false),
-                    "Restless" => self.play.start(4),
-                    "Delighted" => self.play.start(2),
-                    "Curious" if visit%2==0 => self.play.start(5),
-                    "Quiet" => self.react(7, "A quiet moment together.", false),
-                    _ => self.play.start(list[(visit+visit/4)%list.len()]),
-                }
+        } else if self.random_allowed(npt) {
+            if self.variety.auto_appearance && t>=self.variety.next_appearance && t>=self.life.until {
+                self.random_appearance();
+            }
+            if self.variety.auto_tricks && t>=self.life.spontaneous && t>=self.life.until {
+                self.random_trick(false);
                 return Some(35);
             }
-            let choices = [
-                (8, "What are we exploring?"),
-                (6, "A little break?"),
-                (7, "Thinking little thoughts…"),
-                (4, "A tiny stretch!"),
-                (3, "Hi, {name}!"),
-            ];
-            let (row, msg) = choices[self.life.visits % choices.len()];
-
-            self.life.spontaneous =
-                t + Duration::from_secs(if self.life.level == 2 { 12 } else { 25 });
-            self.react(row, msg, false)
         }
         None
     }

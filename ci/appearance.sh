@@ -34,6 +34,11 @@ menu() {
 launch
 expect_size 144 156
 echo "Initial window: ${WIDTH}x${HEIGHT}"
+# The test starts in Quiet mode with automatic messages muted; deliberate
+# left-clicks still show a text bubble, with no sound or other process.
+xdotool mousemove --window "$id" 72 78 click 1
+timeout 3 xdotool search --sync --onlyvisible --name '^Luna reaction$' >/dev/null
+echo "Explicit click shows a text reaction in Quiet mode"
 # Menu order: Companion lounge, Size, Movement speed, Appearance, ...
 menu
 xdotool key --delay 140 Home Down Right End Return
@@ -48,6 +53,25 @@ for i in $(seq 1 30); do
 done
 test "$(awk '{print $15}' "$settings")" = 50
 echo "Saved speed 50%"
+# The current charm is 0. A random appearance must choose 1..3.
+menu
+xdotool key --delay 140 Home Down Down Down Right Home Return
+for i in $(seq 1 30); do
+  [[ "$(awk '{print $13}' "$settings")" =~ ^[123]$ ]] && break
+  sleep .1
+done
+test "$(awk '{print $13}' "$settings")" -gt 0
+test "$(awk '{print $17}' "$settings")" = 1
+# Choosing a fixed charm stops the automatic shuffle.
+menu
+xdotool key --delay 140 Home Down Down Down Right Home Down Down Return
+test "$(awk '{print $13}' "$settings")" = 0
+test "$(awk '{print $17}' "$settings")" = 0
+# Turn off automatic tricks and verify persistence without starting a game.
+menu
+xdotool key --delay 140 Home Down Down Down Down Right Home Down Return
+test "$(awk '{print $16}' "$settings")" = 0
+echo "Random appearance and both independent settings confirmed."
 menu
 xdotool key --delay 140 Home Down Right Home Return
 expect_size 86 94
@@ -59,4 +83,6 @@ pid=
 launch
 expect_size 86 94
 test "$(awk '{print $15}' "$settings")" = 50
+test "$(awk '{print $16}' "$settings")" = 0
+test "$(awk '{print $17}' "$settings")" = 0
 echo "Size changed from 100% to 200% to 60%; speed and size persisted."

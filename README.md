@@ -8,9 +8,9 @@ A desktop companion for Linux Mint XFCE on X11, with four bundled characters, a 
 
 Quit any running Luna first. This beta upgrades the existing luna-fox package in place and reads your previous settings. Open the downloaded file in Mint's package installer or run this from Downloads.
 
-    sudo apt install ./luna-fox_2.0.0~beta3_amd64.deb
+    sudo apt install ./luna-fox_2.0.0~beta4_amd64.deb
 
-The archive is updated after CI passes. Private Alya and Mahiru slots require beta 2 or later; earlier beta packages remain available. Size and speed presets below require beta 3.
+The archive is updated after CI passes. Private Alya and Mahiru slots require beta 2 or later; earlier beta packages remain available. Size and speed presets require beta 3; randomized reactions and automatic variety require beta 4.
 
 Launch **Luna Fox** from the applications menu and right-click the pet. Choose **Companions · profile & chat…**. Enter your preferred name in place of Jagdish, choose a companion, then press **Save & switch**. A blank name becomes “friend”. Changes apply within a few seconds. Switching waits until a study session or chase ends. Birthdays are optional and use MM-DD on the computer's local date.
 
@@ -31,7 +31,9 @@ Alya and Mahiru are optional named slots, not bundled artwork. Select one in **C
 
 - **Size** (right-click menu) offers 60%, 80%, 100%, 125%, 150%, 175% and 200%. The actual pet window and clickable region scale together; the bottom-center stays anchored where the screen permits.
 - **Movement speed** offers 50%, 75%, 100%, 125%, 150% and 200%. It adjusts exploration, pointer-following, chase movement and the screen-edge climb without accelerating study, reminder or bedtime timers. Animation cadence stays unchanged. Both controls apply to every companion and survive restart. The old faster-exploration preference migrates to 150%.
-- **Appearance** picks an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00.
+- **Left-click** any companion to see a new short text reaction: expressions, original encouragement and character-specific lines. Each companion has 46 shuffled lines, with no repetition within a deck or across its refill boundary. Clicking works even with automatic messages muted; it does not speak aloud, and an active study session still shows the remaining time. The existing pat cooldown applies to friendship, not to reactions.
+- **Appearance** picks an optional charm. Sun & moon sparkles turn from gold to blue at 19:00 local time and return to gold at 07:00. Choose **Random appearance now** for a different charm without changing size or speed. **Automatic appearance shuffle** chooses a new charm approximately every 90–240 seconds when the pet is available. Picking a fixed charm turns the automatic shuffle off.
+- **Tricks → Random trick now** chooses a different local animation (wave, jump, droop, ask, think, inspect, spin, dance, word-eating, bounce or gaze sweep). **Automatic random tricks** selects mood-aware tricks at randomized intervals (20–45 seconds in Playful, 45–90 in Balanced). The interval can be longer if the pet is busy. Both automatic options default on, are saved, and pause in Quiet mode, focus, chase, sleep, low power, fullscreen and during reminders. Automatic random play never selects window-climbing, perch or peek. Disable either option independently.
 - **Tricks** can perch above a window or peek beside it for 16 seconds. First select a non-maximized window with room around it. The pet follows that window until focus changes. Climb uses a screen edge. Click the pet to stop. These actions pause for low power, bedtime or study.
 - **Preferences → React to work apps locally** enables occasional reactions to supported editors, readers, terminals and music players. The app uses X11 window classes locally. Reactions need 15 seconds in an app category and have a five-minute cooldown.
 - **Companions** shows energy, joy, curiosity, boredom, friendship and activity counts. Each companion remembers completed focus sessions by starting hour. Finish two sessions in the same local clock hour to learn a study habit. The 22:30 bedtime still uses Nepal time.
