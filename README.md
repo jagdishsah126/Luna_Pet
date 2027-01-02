@@ -1,8 +1,12 @@
 # Luna Pet
 
-<img src="https://raw.githubusercontent.com/jagdishsah126/Luna_Pet/laptop/icon.png" width="110" alt="Luna, a white Himalayan fox with pink sakura petals">
+<img src="https://raw.githubusercontent.com/jagdishsah126/Pet/laptop/icon.png" width="110" alt="Luna, a white Himalayan fox with pink sakura petals">
 
-**A little companion for your screen, your studies and your everyday life.**
+**Luna — an offline companion fox for Linux and Android. Reminders, study focus, a small garden.**
+
+![Linux 2.0 beta companion preview: Luna, Pipal, Tara and Kalo](https://raw.githubusercontent.com/jagdishsah126/Pet/linux-v2/preview/companions.png)
+
+*Linux 2.0 beta companion preview.*
 
 Luna began as an offline animated Himalayan fox. Today the project has independent Linux and Android editions, with local reminders, playful animations and quiet study sessions. Linux and Android 2.0 betas expand the world with multiple companions, individual journals and optional conversations.
 
@@ -10,12 +14,12 @@ Luna began as an offline animated Himalayan fox. Today the project has independe
 
 | Edition | Version | Download | Source & setup |
 | --- | --- | --- | --- |
-| Linux Mint XFCE · X11 · x86-64 | **1.4.2 stable** | [Debian package](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/releases/download/laptop-v1.4.2/SHA256SUMS) | [laptop branch](https://github.com/jagdishsah126/Luna_Pet/tree/laptop) |
-| Linux Mint XFCE · X11 · x86-64 | **2.0 beta 3** | [Tested Debian package](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta3_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/blob/linux-v2/preview/SHA256SUMS) | [linux-v2 branch](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2) |
-| Android 8+ | **1.2.4 stable** | [Signed APK](https://github.com/jagdishsah126/Luna_Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.4.apk) · [SHA-256](https://github.com/jagdishsah126/Luna_Pet/blob/mobile/downloads/SHA256SUMS) | [mobile branch](https://github.com/jagdishsah126/Luna_Pet/tree/mobile) |
-| Android 8+ | **2.0 beta** | [Preview build workflow](https://github.com/jagdishsah126/Luna_Pet/actions/workflows/mobile.yml) | [Beta guide](https://github.com/jagdishsah126/Luna_Pet/tree/mobile#new-in-20-beta-android-8) |
+| Linux Mint XFCE · X11 · x86-64 | **1.4.2 stable** | [Debian package](https://github.com/jagdishsah126/Pet/releases/download/laptop-v1.4.2/luna-fox_1.4.2_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Pet/releases/download/laptop-v1.4.2/SHA256SUMS) | [laptop branch](https://github.com/jagdishsah126/Pet/tree/laptop) |
+| Linux Mint XFCE · X11 · x86-64 | **2.0 beta 3** | [Tested Debian package](https://github.com/jagdishsah126/Pet/raw/refs/heads/linux-v2/preview/luna-fox_2.0.0~beta3_amd64.deb) · [SHA-256](https://github.com/jagdishsah126/Pet/blob/linux-v2/preview/SHA256SUMS) | [linux-v2 branch](https://github.com/jagdishsah126/Pet/tree/linux-v2) |
+| Android 8+ | **1.2.4 stable** | [Signed APK](https://github.com/jagdishsah126/Pet/raw/refs/heads/mobile/downloads/Luna-Fox-Android-1.2.4.apk) · [SHA-256](https://github.com/jagdishsah126/Pet/blob/mobile/downloads/SHA256SUMS) | [mobile branch](https://github.com/jagdishsah126/Pet/tree/mobile) |
+| Android 8+ | **2.0 beta** | [Preview build workflow](https://github.com/jagdishsah126/Pet/actions/workflows/mobile.yml) | [Beta guide](https://github.com/jagdishsah126/Pet/tree/mobile#new-in-20-beta-android-8) |
 
-The Android 1.2.4 APK is archived on the mobile branch, not published as a separate GitHub Release. The older [1.2.0 release](https://github.com/jagdishsah126/Luna_Pet/releases/tag/mobile-v1.2.0) remains available. See [all releases](https://github.com/jagdishsah126/Luna_Pet/releases).
+For Android installation and checksum verification, see the [stable installation guide](https://github.com/jagdishsah126/Pet/tree/mobile#stable-android-124). Browse [all releases](https://github.com/jagdishsah126/Pet/releases) for other versions.
 
 > **Linux beta:** The beta upgrades the existing `luna-fox` package in place and keeps local preferences. Quit Luna before upgrading; keep a trusted stable installer if you need to downgrade. The optional Alya and Mahiru slots require locally imported artwork, not included in the public package.
 
@@ -37,6 +41,10 @@ The Android 1.2.4 APK is archived on the mobile branch, not published as a separ
 | Individual friendship and mood memories | — | Yes | — | Yes |
 | Offline chat and optional model connections | — | Yes | — | Yes |
 
+## A companion, not another reason to stay online
+
+Luna rests at 22:30 Nepal time. Keep existing local water reminders, the 25-minute focus timer and real breaks ahead of conversation. No new nagging, guilt, attention demands, chat notifications or lock-screen noise. Chat is optional, brief and user-initiated; walking away is always a good outcome. These are release guardrails for every companion, including future 2.0 builds.
+
 ## Meet the 2.0 companions
 
 | Companion | Personality |
@@ -52,7 +60,7 @@ Linux V2 includes Luna, Pipal, Tara and Kalo, one generic guest, and two optiona
 
 On Android, choose a companion under **Friends**, play in the garden, give snacks and build individual friendship memories. Import up to 12 local PNG/JPEG portrait guests. Alya and Mahiru are unofficial fan interpretations, not official show artwork or voices.
 
-Chat works offline by default. Optional OpenAI, Gemini-compatible, Anthropic and custom HTTPS connections require your own model and key, plus explicit confirmation before sending. Provider fees and retention policies may apply. See the [mobile privacy and setup details](https://github.com/jagdishsah126/Luna_Pet/tree/mobile#readme).
+Chat works offline by default. Optional OpenAI, Gemini-compatible, Anthropic and custom HTTPS connections require your own model and key, plus explicit confirmation before sending. Provider fees and retention policies may apply. See the [mobile privacy and setup details](https://github.com/jagdishsah126/Pet/tree/mobile#readme).
 
 ## First launch
 
@@ -66,10 +74,10 @@ Linux and Android reminders use local rules. Optional Linux screen sampling and 
 
 ## Development and release status
 
-- [Laptop source and build instructions](https://github.com/jagdishsah126/Luna_Pet/tree/laptop): Rust / GTK 3; Linux package tested in a virtual XFCE session.
-- [Linux 2.0 beta source](https://github.com/jagdishsah126/Luna_Pet/tree/linux-v2): Rust / GTK 3 and an on-demand Python GTK lounge; [beta 3 size and speed update](https://github.com/jagdishsah126/Luna_Pet/commit/16cfbf7bbb114a05c2f678ea4144a9d25fe4cc2c) and [successful package CI](https://github.com/jagdishsah126/Luna_Pet/actions/runs/53283693179).
-- [Mobile source and build instructions](https://github.com/jagdishsah126/Luna_Pet/tree/mobile): Kotlin / native Android; automated rule tests and preview APK build checks.
-- [Android 2.0 refinement commit](https://github.com/jagdishsah126/Luna_Pet/commit/e46210aaca5314f4d33cdc82d6299d31f9042755) and [its CI run](https://github.com/jagdishsah126/Luna_Pet/actions/runs/53280186114).
+- [Laptop source and build instructions](https://github.com/jagdishsah126/Pet/tree/laptop): Rust / GTK 3; Linux package tested in a virtual XFCE session.
+- [Linux 2.0 beta source](https://github.com/jagdishsah126/Pet/tree/linux-v2): Rust / GTK 3 and an on-demand Python GTK lounge; [beta 3 size and speed update](https://github.com/jagdishsah126/Pet/commit/16cfbf7bbb114a05c2f678ea4144a9d25fe4cc2c) and [successful package CI](https://github.com/jagdishsah126/Pet/actions/runs/53283693179).
+- [Mobile source and build instructions](https://github.com/jagdishsah126/Pet/tree/mobile): Kotlin / native Android; automated rule tests and preview APK build checks.
+- [Android 2.0 refinement commit](https://github.com/jagdishsah126/Pet/commit/e46210aaca5314f4d33cdc82d6299d31f9042755) and [its CI run](https://github.com/jagdishsah126/Pet/actions/runs/53280186114).
 - Physical Linux desktop and Android device testing, provider integration testing and owner-signed 2.0 release verification remain outstanding.
 
 The default branch is a project overview. Choose the appropriate platform branch to build or contribute. Report bugs with the edition, version, device or OS, reproduction steps and expected behavior. Never include API keys in reports.
